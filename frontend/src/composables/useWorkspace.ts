@@ -553,7 +553,8 @@ let reflectedConvId = '';
       }, reflect);
       await loadConversations();
       try {
-        apiConfigs.value = await listAll<VideoApiConfigView>('/video-api-configs');
+        const configs = await listAll<VideoApiConfigView>('/video-api-configs');
+        apiConfigs.value = configs.filter(cfg => !cfg.model_retired);
         await loadGenerationTarget();
       }
       catch (err: any) { notice.value = err.message || 'API 配置加载失败，可以继续编辑画布'; }

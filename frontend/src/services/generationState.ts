@@ -68,14 +68,22 @@ export function videoGenerationBlockReason(document: CanvasDocument, version: nu
   return '';
 }
 
+const legacyResolutions = ['480p', '720p', '1080p'];
+const canvasResolutions = new Set([...legacyResolutions, '768p', '2K', '4k']);
+
+export function videoResolutionChoices(target?: GenerationTarget | null): string[] {
+  const choices = target?.profile?.resolutions;
+  return choices?.length ? choices.filter(value => canvasResolutions.has(value)) : legacyResolutions;
+}
+
 export function videoSettingsBlockReason(document: CanvasDocument, target?: GenerationTarget | null) {
   const { min, max } = videoDurationBounds(target);
   if (!Number.isInteger(document.video_duration_seconds) || !document.video_duration_seconds
     || document.video_duration_seconds < min || document.video_duration_seconds > max)
     return `请填写视频时长（${min}–${max} 秒的整数）。`;
-  if (!['480p', '720p', '1080p'].includes(document.video_resolution)) return '请选择视频清晰度。';
-  if (target?.profile?.image_constraints
-    && !target.profile.resolutions.includes(document.video_resolution)) return '请选择当前模型支持的视频清晰度。';
+  if (!document.video_resolution) return '请选择视频清晰度。';
+  if (!videoResolutionChoices(target).includes(document.video_resolution))
+    return '请选择当前模型支持的视频清晰度。';
   return '';
 }
 

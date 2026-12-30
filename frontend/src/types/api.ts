@@ -112,6 +112,7 @@ export interface ConversationView {
 // 视频 API 配置视图 (VideoApiConfigView)
 export interface VideoApiConfigView {
   id: string;
+  model_retired?: boolean;
   display_name: string;
   source_type: 'official' | 'relay';
   protocol_code: string;

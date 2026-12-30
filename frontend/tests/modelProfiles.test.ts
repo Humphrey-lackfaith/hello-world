@@ -8,11 +8,15 @@ const profiles = [
   { code: 'doubao-seedance-2-0-fast', remote_model_id: 'doubao-seedance-2-0-fast-260128' },
   { code: 'doubao-seedance-2-5', remote_model_id: 'doubao-seedance-2-5-260628' },
   { code: 'doubao-seedance-2-5-flash', remote_model_id: 'doubao-seedance-2-5-flash-261115' },
+  { code: 'doubao-seedance-2-6', remote_model_id: 'doubao-seedance-2-6-261215' },
+  { code: 'doubao-seedance-2-6-flash', remote_model_id: 'doubao-seedance-2-6-flash-261215' },
 ];
 
 test('fast variants are not captured by the shorter base model', () => {
   assert.equal(matchProfileCode(profiles, 'doubao-seedance-2-0-fast-260128'), 'doubao-seedance-2-0-fast');
   assert.equal(matchProfileCode(profiles, 'doubao-seedance-2-5-flash-261115'), 'doubao-seedance-2-5-flash');
+  assert.equal(matchProfileCode(profiles, 'doubao-seedance-2-6-261215'), 'doubao-seedance-2-6');
+  assert.equal(matchProfileCode(profiles, 'doubao-seedance-2-6-flash-261215'), 'doubao-seedance-2-6-flash');
 });
 
 test('future vendor version suffixes still resolve to the same profile', () => {

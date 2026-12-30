@@ -601,7 +601,7 @@
                       :disabled="isSubmittingJob">
                       <option disabled value="">请选择清晰度</option>
                       <option v-for="resolution in videoResolutionOptions" :key="resolution" :value="resolution">{{
-                        resolution }}</option>
+                        resolution === '4k' ? '4K' : resolution }}</option>
                     </select>
                   </div>
                 </div>
@@ -796,6 +796,7 @@ import {
   generationMatches,
   generationSources,
   videoDurationBounds as videoDurationBoundsOf,
+  videoResolutionChoices,
   videoGenerationBlockReason,
   videoSettingsBlockReason,
 } from '@/services/generationState';
@@ -1409,10 +1410,7 @@ function adjustVideoDuration(delta: number) {
 }
 
 const videoDurationBounds = computed(() => videoDurationBoundsOf(selectedGenerationTarget.value));
-const videoResolutionOptions = computed(() => {
-  const resolutions = selectedGenerationTarget.value?.profile?.resolutions;
-  return resolutions?.length ? resolutions.filter(value => ['480p', '720p', '1080p'].includes(value)) : ['480p', '720p', '1080p'];
-});
+const videoResolutionOptions = computed(() => videoResolutionChoices(selectedGenerationTarget.value));
 
 const videoModeHelp = computed(() => {
   const adaptive = selectedGenerationTarget.value?.profile?.image_constraints;

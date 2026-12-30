@@ -105,7 +105,7 @@
       <main class="content-panel" v-else-if="activeTab === 'byok'">
         <div class="panel-header">
           <h1 class="page-title">添加 / 配置视频 API</h1>
-          <p class="page-subtitle">自备 API Key 模式：直接对接火山方舟官方或任意第三方中转协议。</p>
+          <p class="page-subtitle">可用自备 API Key 直连火山方舟、MiniMax 国内站等服务，或配置兼容中转接口。</p>
         </div>
 
         <div class="info-alert">
@@ -175,7 +175,7 @@
         <!-- 卡片 2：鉴权与连通性 -->
         <section class="card-section">
           <div class="section-title">接口鉴权凭证</div>
-          <p class="section-desc">密钥由后端经 AES-256 加密落盘保存，前端不保存明文且仅回显掩码。</p>
+          <p class="section-desc">密钥将会被加密保存</p>
 
           <div class="form-group">
             <label>API Key <span class="required">*</span></label>
@@ -245,6 +245,7 @@
               <div class="config-title-group">
                 <span class="protocol-badge">{{ cfg.protocol_code }}</span>
                 <span class="model-tag">{{ cfg.remote_model_id || '默认底模' }}</span>
+                <span v-if="cfg.model_retired" class="model-tag">模型已下架</span>
               </div>
               <div class="config-actions">
                 <button v-if="editingConfigId !== cfg.id" class="action-text-btn edit-btn"
@@ -512,13 +513,20 @@ async function loadPresets() {
 }
 
 async function handleProtocolChange() {
-  if (currentPreset.value?.official_base_url) {
-    form.base_url = currentPreset.value.official_base_url;
-  }
+  const protocol = form.protocol_code;
+  const preset = currentPreset.value;
+  form.base_url = preset?.official_base_url || '';
+  if (!preset?.source_types.includes(form.source_type)) form.source_type = 'official';
+  form.auth.api_key = '';
+  form.remote_model_id = '';
+  form.capability_profile_code = null;
+  modelProfiles.value = [];
+  testMessage.value = '';
   try {
     const res: any = await request.get('/video-model-profiles', {
-      params: { protocol_code: form.protocol_code }
+      params: { protocol_code: protocol }
     });
+    if (form.protocol_code !== protocol) return;
     modelProfiles.value = Array.isArray(res) ? res : (res.items || []);
     if (modelProfiles.value.length > 0) {
       form.remote_model_id = modelProfiles.value[0].remote_model_id || modelProfiles.value[0].code;
@@ -528,7 +536,7 @@ async function handleProtocolChange() {
       form.capability_profile_code = null;
     }
   } catch (e) {
-    modelProfiles.value = [];
+    if (form.protocol_code === protocol) modelProfiles.value = [];
   }
 }
 
@@ -555,7 +563,7 @@ async function handleTest() {
       capability_profile_code: form.capability_profile_code,
       relay_risk_accepted: form.relay_risk_accepted
     });
-    testMessage.value = `检测通过：${res.message || '凭证与端点有效'}`;
+    testMessage.value = res.message || '配置检查完成，实际调用权限需在生成时确认。';
   } catch (err: any) {
     testMessage.value = `检测失败：${err.message || '请核对 Key 与网络连通性'}`;
   } finally {
