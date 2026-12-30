@@ -3,6 +3,7 @@ from json import dumps as json_dumps
 from types import SimpleNamespace
 
 from app.core.errors import AppError
+from app.providers.video.ark_seedance_v1 import _build_body
 from app.schemas.agent import VideoBrief
 from app.services.video_generation_policy import (
     GenerationTarget,
@@ -42,6 +43,61 @@ def test_adaptive_ratio_is_a_visible_change_and_omitted_on_wire(mode):
     assert "aspect_ratio" not in result["wire"]
     assert any(c["before"] == "16:9" and c["after"] == "adaptive" for c in result["changes"])
     validate_settings(target(profile), spec, result["settings"], result["wire"])
+
+
+@mark.parametrize(
+    ("model", "resolutions", "max_images"),
+    [
+        ("doubao-seedance-2-6", ("720p", "1080p", "4k"), 30),
+        ("doubao-seedance-2-6-flash", ("480p", "720p", "1080p"), 10),
+    ],
+)
+@mark.parametrize(
+    "mode",
+    [
+        "text_to_video",
+        "first_frame_to_video",
+        "first_last_frame_to_video",
+        "reference_image_to_video",
+    ],
+)
+def test_seedance_26_parameters_and_ark_payload(model, resolutions, max_images, mode):
+    profile = get_profile("ark_seedance_v1", model)
+    assert profile.remote_model_id == f"{model}-261215"
+    assert profile.resolutions == resolutions
+    assert profile.durations_seconds == tuple(range(4, 31))
+    assert profile.max_reference_images == max_images
+    frames = mode in ("first_frame_to_video", "first_last_frame_to_video")
+    reference = mode == "reference_image_to_video"
+    spec = VideoBrief(
+        mode=mode,
+        first_frame_asset_id="a" if frames else None,
+        last_frame_asset_id="b" if mode == "first_last_frame_to_video" else None,
+        reference_asset_ids=["c"] if reference else [],
+    )
+    selected = target(profile)
+    for resolution in resolutions:
+        result = propose_settings(selected, spec, requested(resolution=resolution))
+        assert not result["issues"]
+        validate_settings(selected, spec, result["settings"], result["wire"])
+        body = _build_body(
+            {
+                **result["wire"],
+                "remote_model_id": "ep-test",
+                "generation_target": {"profile_code": model},
+                "mode": mode,
+                "prompt": "一只青花瓷碗",
+                "first_frame_url": "https://cdn.example.com/a" if frames else None,
+                "last_frame_url": "https://cdn.example.com/b" if spec.last_frame_asset_id else None,
+                "reference_image_urls": ["https://cdn.example.com/c"] if reference else [],
+            }
+        )
+        assert body["resolution"] == resolution
+        assert body["ratio"] == ("adaptive" if frames else "16:9")
+        assert body["generate_audio"] is True
+        assert body.get("omni_reference_task_type") == ("reference" if reference else None)
+    for duration in (3, 31):
+        assert propose_settings(selected, spec, requested(duration_seconds=duration))["issues"]
 
 
 def test_rules_are_general_and_choose_a_legal_parameter_combination():

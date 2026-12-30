@@ -8,7 +8,7 @@
   e) cancel DELETE 成功返回 True；
   f) 非 2xx submit 抛 VideoProviderError。
 另含 video_registry 断言：get_preset("ark_seedance_v1") 存在、list_profiles("ark_seedance_v1")
-返回的 7 个 profile code 集合正确。
+返回的模型档案集合正确。
 """
 
 from json import dumps as json_dumps
@@ -289,21 +289,30 @@ async def test_seedance_async_failure_preserves_code_and_sanitizes_asset_url() -
     assert "secret-token" not in status.error_message
 
 
+@mark.parametrize(
+    "model",
+    [
+        "doubao-seedance-2-5-260628",
+        "doubao-seedance-2-6-261215",
+        "doubao-seedance-2-6-flash-261215",
+    ],
+)
 @respx_mock
-async def test_seedance_reference_request_explicitly_selects_reference_task() -> None:
+async def test_seedance_reference_request_explicitly_selects_reference_task(model) -> None:
     route = respx_post(SUBMIT_URL).mock(return_value=Response(200, json={"id": "cgt-1"}))
     await ArkSeedanceProvider().submit(
         _request(
-            remote_model_id="doubao-seedance-2-5-260628",
+            remote_model_id=model,
             mode="reference_image_to_video",
             first_frame_url=None,
             last_frame_url=None,
             reference_image_urls=["https://cdn.example.com/image.jpg"],
             execution_expires_after=172800,
         ),
-        _ctx(),
+        _ctx(model),
     )
     body = json_loads(route.calls.last.request.content)
+    assert body["model"] == model
     assert body["omni_reference_task_type"] == "reference"
     assert body["execution_expires_after"] == 172800
     assert body["content"][1]["role"] == "reference_image"
@@ -321,12 +330,10 @@ def test_ark_preset_and_profiles_registered() -> None:
         "doubao-seedance-1-5-pro",
         "doubao-seedance-2-0",
         "doubao-seedance-2-5",
-        "doubao-seedance-1-0-pro-fast",
         "doubao-seedance-2-0-fast",
-        "doubao-seedance-1-0-pro",
-        "doubao-seedance-1-0-lite-t2v",
-        "doubao-seedance-1-0-lite-i2v",
         "doubao-seedance-2-5-flash",
+        "doubao-seedance-2-6",
+        "doubao-seedance-2-6-flash",
         "doubao-seedance-2-0-mini",
     }
 

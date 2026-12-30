@@ -128,6 +128,67 @@ GENERIC_PROFILES: tuple[ModelProfile, ...] = (
     ),
 )
 
+# MiniMax 国内站 V2。仅开放画布现有的文字与图片模式。
+MINIMAX_PRESET = ProtocolPreset(
+    code="minimax_h3_v2",
+    name="MiniMax H3 视频生成（国内站）",
+    source_types=(ApiSourceType.OFFICIAL.value,),
+    allows_custom_base_url=False,
+    official_base_url="https://api.minimax.cn",
+    auth_fields=(
+        DynamicField("api_key", "API 密钥", required=True, is_secret=True, source="header"),
+    ),
+    adapter_code="minimax_h3_v2",
+    enabled=True,
+)
+
+MINIMAX_PROFILES = tuple(
+    ModelProfile(
+        code=model.lower(),
+        display_name=model,
+        protocol_code=MINIMAX_PRESET.code,
+        remote_model_id=model,
+        capability_profile_code="text_reference_media",
+        modes=(
+            VideoMode.TEXT_TO_VIDEO.value,
+            VideoMode.FIRST_FRAME_TO_VIDEO.value,
+            VideoMode.FIRST_LAST_FRAME_TO_VIDEO.value,
+            VideoMode.REFERENCE_IMAGE_TO_VIDEO.value,
+        ),
+        durations_seconds=tuple(range(min_seconds, 16)),
+        aspect_ratios=("16:9", "9:16", "4:3", "3:4", "1:1", "21:9"),
+        resolutions=resolutions,
+        generation_options={"generate_audio": True},
+        max_reference_images=9,
+        image_constraints=ImageConstraints(
+            min_width=256,
+            min_height=256,
+            max_width=5760,
+            max_height=5760,
+            mime_types=("image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"),
+        ),
+        mode_constraints=tuple(
+            ModeConstraint(
+                mode=mode.value,
+                ratio="adaptive_only",
+                ratio_transport="adaptive",
+                note="MiniMax 首帧和首尾帧模式的画幅跟随输入图片。",
+            )
+            for mode in (VideoMode.FIRST_FRAME_TO_VIDEO, VideoMode.FIRST_LAST_FRAME_TO_VIDEO)
+        ),
+        allows_provider_direct_url=True,
+        input_url_ttl_seconds=3600,
+        source_urls=("https://platform.minimax.cn/docs/api-reference/video-generation-v2-create",),
+        enabled=True,
+    )
+    for model, min_seconds, resolutions in (
+        ("MiniMax-H3", 4, ("768p", "2K")),
+        ("MiniMax-H3-Highspeed", 4, ("480p", "768p")),
+        ("MiniMax-H3-Lite", 4, ("480p", "768p")),
+        ("MiniMax-H3-Max", 5, ("480p", "768p")),
+    )
+)
+
 # ---- 火山方舟 Seedance 官方原生协议（无模板，Adapter 原生调用） ----
 ARK_PRESET = ProtocolPreset(
     code="ark_seedance_v1",
@@ -203,6 +264,7 @@ ARK_PROFILES: tuple[ModelProfile, ...] = (
         provider_direct_url_ttl=86400,
         enabled=True,
     ),
+    # Seedance 1.0 系列已下架，保留档案供历史配置与任务解析。
     # ---- Seedance 1.0 Pro Fast（火山方舟接入点绑定；调用时 model=ep-…）----
     ModelProfile(
         code="doubao-seedance-1-0-pro-fast",
@@ -225,7 +287,7 @@ ARK_PROFILES: tuple[ModelProfile, ...] = (
         max_source_videos=0,
         allows_provider_direct_url=True,
         provider_direct_url_ttl=86400,
-        enabled=True,
+        enabled=False,
     ),
     # ---- Seedance 2.0 Fast ----
     ModelProfile(
@@ -273,7 +335,7 @@ ARK_PROFILES: tuple[ModelProfile, ...] = (
         max_source_videos=0,
         allows_provider_direct_url=True,
         provider_direct_url_ttl=86400,
-        enabled=True,
+        enabled=False,
     ),
     # ---- Seedance 1.0 Lite 文生（仅文本 -> 视频） ----
     ModelProfile(
@@ -292,7 +354,7 @@ ARK_PROFILES: tuple[ModelProfile, ...] = (
         max_source_videos=0,
         allows_provider_direct_url=True,
         provider_direct_url_ttl=86400,
-        enabled=True,
+        enabled=False,
     ),
     # ---- Seedance 1.0 Lite 图生（首帧 / 参考图 -> 视频） ----
     ModelProfile(
@@ -314,7 +376,7 @@ ARK_PROFILES: tuple[ModelProfile, ...] = (
         max_source_videos=0,
         allows_provider_direct_url=True,
         provider_direct_url_ttl=86400,
-        enabled=True,
+        enabled=False,
     ),
     # ---- Seedance 2.0 mini（平台体验通道当前使用）----
     ModelProfile(
@@ -439,6 +501,53 @@ ARK_PROFILES: tuple[ModelProfile, ...] = (
         ),
         enabled=True,
     ),
+)
+
+# Seedance 2.6 系列使用同一个方舟 Contents 接口。图片数量为厂商上限，
+# 画布同时受视觉审理的图片数量和总大小限制。
+ARK_PROFILES += tuple(
+    ModelProfile(
+        code=code,
+        display_name=label,
+        protocol_code=ARK_PRESET.code,
+        remote_model_id=f"{code}-261215",
+        capability_profile_code="text_reference_media",
+        modes=(
+            VideoMode.TEXT_TO_VIDEO.value,
+            VideoMode.FIRST_FRAME_TO_VIDEO.value,
+            VideoMode.FIRST_LAST_FRAME_TO_VIDEO.value,
+            VideoMode.REFERENCE_IMAGE_TO_VIDEO.value,
+        ),
+        durations_seconds=tuple(range(4, 31)),
+        aspect_ratios=("16:9", "9:16", "4:3", "3:4", "1:1", "21:9", "adaptive"),
+        resolutions=resolutions,
+        generation_options={"generate_audio": True},
+        max_reference_images=images,
+        image_constraints=ImageConstraints(),
+        allows_identical_frames=True,
+        allows_provider_direct_url=True,
+        provider_direct_url_ttl=86400,
+        task_timeout_seconds=172800,
+        input_url_ttl_seconds=176400,
+        mode_constraints=tuple(
+            ModeConstraint(
+                mode=mode.value,
+                ratio="adaptive_only",
+                ratio_transport="adaptive",
+                note="Seedance 2.6 的首帧和首尾帧模式按首帧图片自适应画幅。",
+            )
+            for mode in (VideoMode.FIRST_FRAME_TO_VIDEO, VideoMode.FIRST_LAST_FRAME_TO_VIDEO)
+        ),
+        source_urls=(
+            "https://docs.volcengine.com/docs/ark/seedance-2-5-and-2-6?lang=zh",
+            "https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh",
+        ),
+        enabled=True,
+    )
+    for code, label, resolutions, images in (
+        ("doubao-seedance-2-6", "Doubao Seedance 2.6", ("720p", "1080p", "4k"), 30),
+        ("doubao-seedance-2-6-flash", "Doubao Seedance 2.6 Flash", ("480p", "720p", "1080p"), 10),
+    )
 )
 
 # ---- 阿里云百炼 DashScope / 通义 Wan 官方原生协议（无模板，Adapter 原生调用） ----

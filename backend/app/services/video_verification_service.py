@@ -23,6 +23,8 @@ from app.schemas.video_api_config import (
     VideoApiConfigBase,
 )
 from app.services.video_registry_service import ProtocolReferences, validate_payload_refs
+from app.video_registry.core_protocols import MINIMAX_PRESET, MINIMAX_PROFILES
+from app.video_registry.registry import is_retired_ark_model
 
 
 def _validate_constraints(payload: VideoApiConfigBase, resolver: Any = None) -> ProtocolReferences:
@@ -35,6 +37,25 @@ def _validate_constraints(payload: VideoApiConfigBase, resolver: Any = None) -> 
         payload.protocol_code, payload.template_code, payload.capability_profile_code
     )
 
+    if is_retired_ark_model(
+        payload.protocol_code, payload.remote_model_id, payload.capability_profile_code
+    ):
+        raise AppError(VIDEO_CONFIG_INVALID, "该视频模型已下架，请选择其他模型。")
+    if refs.preset.code == MINIMAX_PRESET.code:
+        if not payload.auth.get("api_key", "").strip():
+            raise AppError(VIDEO_CONFIG_INVALID, "请填写 MiniMax 国内站 API Key。")
+        if (
+            payload.source_type != "official"
+            or payload.template_mode != "builtin"
+            or (payload.base_url and payload.base_url.rstrip("/") != refs.preset.official_base_url)
+        ):
+            raise AppError(VIDEO_CONFIG_INVALID, "MiniMax H3 仅支持国内站官方直连。")
+        if not any(
+            profile.remote_model_id == payload.remote_model_id
+            and (not payload.capability_profile_code or profile == refs.profile)
+            for profile in MINIMAX_PROFILES
+        ):
+            raise AppError(VIDEO_CONFIG_INVALID, "请重新选择 MiniMax H3 模型及对应能力档案。")
     if payload.source_type == "relay":
         if not payload.relay_risk_accepted:
             raise AppError(RELAY_RISK_NOT_ACCEPTED)

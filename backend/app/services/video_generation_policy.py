@@ -23,6 +23,7 @@ from app.schemas.agent import VideoBrief
 from app.services.video_registry_service import profile_to_view
 from app.video_registry import get_preset, get_profile, get_template, list_profiles
 from app.video_registry.models import ModeConstraint, ModelProfile, ParameterRule
+from app.video_registry.registry import is_retired_ark_model
 
 MODE_LABELS = {
     "text_to_video": "文生视频",
@@ -143,6 +144,9 @@ async def resolve_target(session, user_id: str, config_id: str) -> GenerationTar
         error = "此通道协议未实现或已停用，请切换通道。"
     elif not model:
         error = "此通道尚未配置视频模型，请配置模型后重新审理。"
+    elif is_retired_ark_model(protocol, model, profile_code):
+        error = "该视频模型已下架，请切换通道。"
+        profile = None
     elif profile is None or not profile.enabled:
         error = "此模型尚未登记能力规则，请在 API 配置中绑定已登记的模型能力，或切换已登记通道。"
         profile = None
@@ -155,7 +159,10 @@ async def resolve_target(session, user_id: str, config_id: str) -> GenerationTar
         error = "模型编号与绑定的能力规则不一致，请修正 API 配置后重新审理。"
     if config_id == "platform" and profile is not None:
         # 平台体验通道固定 480p：成本与排队时间都更可控，前端也只展示这一档。
-        profile = replace(profile, resolutions=("480p",))
+        if "480p" not in profile.resolutions:
+            error = "平台体验通道要求 480p，当前模型不支持该档位，请切换通道。"
+        else:
+            profile = replace(profile, resolutions=("480p",))
     identity.update(
         profile_code=profile.code if profile else profile_code,
         profile_version=profile.version if profile else None,
@@ -314,11 +321,19 @@ def propose_settings(target: GenerationTarget, spec: VideoBrief, requested: dict
             "changes": [],
         }
 
+    def resolution_rank(value: str) -> int:
+        # 仅用于档位距离排序，实际传给各厂商的值保持不变。
+        if value == "2K":
+            return 1440
+        if value == "4k":
+            return 2160
+        return int(value.removesuffix("p"))
+
     def score(c):
         return (
             sum(c[k] != preferred.get(k) for k in ("duration_seconds", "resolution")),
             abs(c["duration_seconds"] - preferred["duration_seconds"]),
-            abs(int(c["resolution"].rstrip("p")) - int(preferred["resolution"].rstrip("p"))),
+            abs(resolution_rank(c["resolution"]) - resolution_rank(preferred["resolution"])),
             c["aspect_ratio"] != preferred["aspect_ratio"],
             c["generate_audio"] != preferred["generate_audio"],
             c["duration_seconds"],

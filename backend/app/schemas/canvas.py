@@ -72,7 +72,7 @@ class ConfirmCanvasPlanRequest(BaseModel):
 class CanvasGenerationSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     duration_seconds: int = Field(ge=1, le=120, strict=True)
-    resolution: Literal["480p", "720p", "1080p"]
+    resolution: Literal["480p", "720p", "768p", "1080p", "2K", "4k"]
 
 
 class PrepareCanvasVideoRequest(CanvasGenerationSettings):

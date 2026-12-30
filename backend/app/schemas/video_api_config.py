@@ -171,6 +171,7 @@ class VideoApiConfigView(BaseModel):
     id: str
     display_name: str
     status: str
+    model_retired: bool = False
     current_revision: int
     version: int
     source_type: str

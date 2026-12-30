@@ -1,4 +1,4 @@
-"""视频 Provider 工厂。按 VIDEO_PROVIDER 配置返回 Fake / generic_async_json_v1 / ark_seedance_v1 实现。"""
+"""按视频协议分派厂商适配器，开发环境可统一切换到 Fake。"""
 
 from app.core.config import settings
 from app.providers.video.base import VideoProvider
@@ -19,6 +19,10 @@ def get_video_provider(protocol_code: str | None = None) -> VideoProvider:
         from app.providers.video.ark_seedance_v1 import ArkSeedanceProvider
 
         return ArkSeedanceProvider()
+    if protocol == "minimax_h3_v2":
+        from app.providers.video.minimax_h3_v2 import MiniMaxH3Provider
+
+        return MiniMaxH3Provider()
     if protocol == "dashscope_async_v1":
         from app.providers.video.dashscope_async_v1 import DashScopeAsyncV1Provider
 

@@ -373,6 +373,8 @@ async def test_ai_time_line_beyond_effective_duration_gets_one_internal_repair_t
     [
         ("ark_seedance_v1", "doubao-seedance-2-5", 30, 30),
         ("ark_seedance_v1", "doubao-seedance-2-5-flash", 20, 20),
+        ("ark_seedance_v1", "doubao-seedance-2-6", 30, 30),
+        ("ark_seedance_v1", "doubao-seedance-2-6-flash", 4, 4),
         ("dashscope_async_v1", "wan2.5-t2v-preview", 8, 10),
     ],
 )
@@ -384,6 +386,7 @@ async def test_review_uses_effective_duration_in_both_messages(
     provider = ControlledProvider()
     monkeypatch.setattr("app.services.agent_service.get_text_provider", lambda: provider)
     current = (await client.get(f"/api/v1/conversations/{cid}/project")).json()
+    resolution = "4k" if model == "doubao-seedance-2-6" else "720p"
     project = await prepare(
         client,
         cid,
@@ -391,10 +394,13 @@ async def test_review_uses_effective_duration_in_both_messages(
         current,
         api_config_id=cfg["id"],
         duration_seconds=requested,
-        resolution="720p",
+        resolution=resolution,
     )
     review = project["canvas_data"]["generation_review"]
     assert review["status"] == "ready"
+    assert project["canvas_data"]["generation_settings"]["resolution"] == resolution
+    if resolution == "4k":
+        assert "4K 输出采用 HEVC" in review["content"]
     assert project["current_spec"]["duration_seconds"] == effective
     assert project["canvas_data"]["generation_requested_settings"]["duration_seconds"] == requested
     system = provider.calls[0][0]["content"]

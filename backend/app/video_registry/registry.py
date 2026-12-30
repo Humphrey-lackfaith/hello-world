@@ -1,8 +1,4 @@
-"""视频协议注册表：按 code 查询 / 枚举已启用对象。
-
-「启用」条件（《实施计划》4.7）：Adapter 已实现 + 至少一个 Model Profile 已核验 +
-Contract Test 通过 + enabled=true。阶段 6~9 仅 generic_async_json_v1 满足。
-"""
+"""视频协议注册表：按 code 查询 / 枚举已启用对象。"""
 
 from app.video_registry.core_protocols import (
     ARK_PRESET,
@@ -13,19 +9,27 @@ from app.video_registry.core_protocols import (
     FAL_PROFILES,
     GENERIC_PRESET,
     GENERIC_PROFILES,
+    MINIMAX_PRESET,
+    MINIMAX_PROFILES,
     V1_VIDEOS_TEMPLATE,
 )
 from app.video_registry.models import ModelProfile, ProtocolPreset, ProtocolTemplate
 
 _PRESETS: dict[str, ProtocolPreset] = {
-    p.code: p for p in (GENERIC_PRESET, ARK_PRESET, DASHSCOPE_PRESET, FAL_PRESET)
+    p.code: p for p in (GENERIC_PRESET, ARK_PRESET, DASHSCOPE_PRESET, FAL_PRESET, MINIMAX_PRESET)
 }
 _TEMPLATES: dict[tuple[str, str], ProtocolTemplate] = {
     (t.protocol_code, t.template_code): t for t in (V1_VIDEOS_TEMPLATE,)
 }
 _PROFILES: dict[tuple[str, str], ModelProfile] = {
     (p.protocol_code, p.code): p
-    for p in (*GENERIC_PROFILES, *ARK_PROFILES, *DASHSCOPE_PROFILES, *FAL_PROFILES)
+    for p in (
+        *GENERIC_PROFILES,
+        *ARK_PROFILES,
+        *DASHSCOPE_PROFILES,
+        *FAL_PROFILES,
+        *MINIMAX_PROFILES,
+    )
 }
 
 
@@ -53,6 +57,24 @@ def list_profiles(protocol_code: str, template_code: str | None = None) -> list[
     ]
 
 
+def is_retired_ark_model(
+    protocol_code: str, remote_model_id: str, profile_code: str | None
+) -> bool:
+    """兼容仅记录模型编号、带版本后缀或绑定接入点的旧配置。"""
+    if protocol_code != ARK_PRESET.code:
+        return False
+    model = remote_model_id.strip().lower()
+    return any(
+        not p.enabled
+        and (
+            p.code == profile_code
+            or model in (p.code, p.remote_model_id)
+            or model.startswith(p.code + "-")
+        )
+        for p in ARK_PROFILES
+    )
+
+
 def get_profile(protocol_code: str, profile_code: str) -> ModelProfile | None:
     return _PROFILES.get((protocol_code, profile_code))
 
@@ -66,6 +88,7 @@ __all__ = [
     "get_preset",
     "get_profile",
     "get_template",
+    "is_retired_ark_model",
     "list_enabled_presets",
     "list_profiles",
     "list_templates",

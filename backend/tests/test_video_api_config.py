@@ -63,6 +63,42 @@ async def test_video_protocols_readonly(client: AsyncClient) -> None:
     assert any(p["code"] == "text_reference_media" for p in profiles.json()["items"])
 
 
+async def test_retired_seedance_configs(client: AsyncClient, monkeypatch) -> None:
+    from app.video_registry import registry
+
+    await _register(client)
+    headers = _headers(client)
+    path = "/api/v1/video-api-configs"
+    payload = {
+        "display_name": "旧通道",
+        "protocol_code": "ark_seedance_v1",
+        "source_type": "official",
+        "auth": {"api_key": "test-key"},
+    }
+    for model, profile in [
+        ("doubao-seedance-1-0-lite-i2v-250428", None),
+        ("doubao-seedance-1-0-lite-t2v", None),
+        ("ep-custom", "doubao-seedance-1-0-pro"),
+        ("ep-20260908233754-lwzxm", "doubao-seedance-2-0"),
+    ]:
+        payload.update(remote_model_id=model, capability_profile_code=profile)
+        refused = await client.post(path, json=payload, headers=headers)
+        assert refused.status_code == 422, refused.text
+        assert "已下架" in refused.json()["error"]["message"]
+
+    # 模拟下架前保存的接入点，不能凭其他模型的档案继续生成。
+    with monkeypatch.context() as old:
+        old.setattr(registry, "ARK_PROFILES", tuple(p for p in registry.ARK_PROFILES if p.enabled))
+        created = await client.post(path, json=payload, headers=headers)
+        assert created.status_code == 201, created.text
+    config_id = created.json()["id"]
+    saved = await client.get(f"{path}/{config_id}")
+    assert saved.json()["model_retired"] is True
+    target = await client.get("/api/v1/video-generation-target", params={"api_config_id": config_id})
+    assert target.json()["profile"] is None
+    assert "已下架" in target.json()["error"]
+
+
 async def test_reject_unsafe_base_url(client: AsyncClient) -> None:
     await _register(client)
     headers = _headers(client)

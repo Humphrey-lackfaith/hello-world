@@ -267,7 +267,7 @@ def _creative_spec(patch, asset_spec, effective):
                 ratio_pattern, "随素材自适应" if ratio == "adaptive" else ratio, clean[key]
             )
             clean[key] = regex_sub(
-                r"(?<![A-Za-z0-9])(?:480|580|720|1080|1440|2160)[pP](?![A-Za-z0-9])",
+                r"(?<![A-Za-z0-9])(?:(?:480|580|720|768|1080|1440|2160)[pP]|[24][kK])(?![A-Za-z0-9])",
                 effective["resolution"],
                 clean[key],
             )
@@ -524,9 +524,15 @@ class CanvasVideoService:
                 output.assumptions.append(f"本次默认画幅为 {effective['aspect_ratio']}。")
         output.contains_portrait = contains_portrait
         spec = apply_image_bindings(spec, materials)
-        if target.profile and target.profile.image_constraints and resolution == "1080p":
+        if (
+            target.profile
+            and target.profile.protocol_code == "ark_seedance_v1"
+            and target.profile.image_constraints
+            and effective.get("resolution") in ("1080p", "4k")
+        ):
+            quality = "4K" if effective["resolution"] == "4k" else "1080p"
             output.assumptions.append(
-                "1080p 输出采用 HEVC 编码，部分浏览器可能无法直接播放，可下载后用兼容播放器查看。"
+                f"{quality} 输出采用 HEVC 编码，部分浏览器可能无法直接播放，可下载后用兼容播放器查看。"
             )
         if target.profile and target.profile.image_constraints and spec.last_frame_asset_id:
             frames = {b["role"]: b for b in materials}

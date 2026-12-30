@@ -195,10 +195,13 @@ def _build_body(request: dict[str, Any]) -> dict[str, Any]:
     if request.get("execution_expires_after"):
         body["execution_expires_after"] = request["execution_expires_after"]
     target = request.get("generation_target") or {}
-    if (
-        request.get("remote_model_id") == "doubao-seedance-2-5-260628"
-        or target.get("profile_code") == "doubao-seedance-2-5"
-    ) and request.get("mode") == "reference_image_to_video":
+    # 使用接入点 ep-* 时按审理快照的档案判断，直连时兼容带日期的 Model ID。
+    profile_code = target.get("profile_code") or regex_sub(r"-\d{6}$", "", body["model"])
+    if request.get("mode") == "reference_image_to_video" and profile_code in (
+        "doubao-seedance-2-5",
+        "doubao-seedance-2-6",
+        "doubao-seedance-2-6-flash",
+    ):
         body["omni_reference_task_type"] = "reference"
     return body
 

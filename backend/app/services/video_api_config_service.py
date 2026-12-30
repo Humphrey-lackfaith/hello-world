@@ -37,6 +37,7 @@ from app.schemas.video_api_config import (
 )
 from app.services.video_registry_service import ProtocolReferences
 from app.services.video_verification_service import _build_detection, _validate_constraints
+from app.video_registry.registry import is_retired_ark_model
 
 # 类内定义了名为 list 的方法，会遮蔽 builtin list；这里在模块级固化类型别名，避免注解里
 # `list[...]` 被解析成 `VideoApiConfigService.list[...]`。
@@ -492,6 +493,9 @@ class VideoApiConfigService:
             id=config.id,
             display_name=config.display_name,
             status=config.status,
+            model_retired=is_retired_ark_model(
+                revision.protocol_code, revision.remote_model_id, revision.capability_profile_code
+            ),
             current_revision=config.current_revision,
             version=config.version,
             source_type=revision.source_type,
