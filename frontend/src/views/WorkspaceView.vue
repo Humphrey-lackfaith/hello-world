@@ -1,6 +1,6 @@
 <template>
   <div class="workspace-layout">
-  <!-- 手机端专用全屏阻断提示 -->
+    <!-- 手机端专用全屏阻断提示 -->
     <div class="mobile-block-overlay">
       <div class="mobile-block-card">
         <div class="mobile-device-icon">💻</div>
@@ -12,12 +12,13 @@
         <div class="mobile-actions-group">
           <router-link to="/" class="mobile-btn home-btn">
             <svg class="mobile-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
             </svg>
             <span>返回品牌首页</span>
           </router-link>
 
-          <router-link to="/tv" class="mobile-btn tv-btn">
+          <router-link :to="tvLink" class="mobile-btn tv-btn">
             <span class="mobile-tv-icon-wrap">
               <svg class="mobile-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path d="M7 3L11.5 7.5" stroke-width="1.8" stroke-linecap="round" />
@@ -33,28 +34,27 @@
         </div>
       </div>
     </div>
+
     <!-- 顶部导航栏 -->
-   <!-- 顶部导航栏 -->
-   <!-- 顶部导航栏 -->
     <header class="top-nav">
       <div class="nav-left">
         <router-link to="/" class="brand-link" title="点击返回品牌首页">
           <div class="brand">
-            <div class="brand-avatar">H</div>
             <span class="brand-name">Hello World</span>
             <span class="sub-badge desktop-only">国际传播特化 AI 视频工作台</span>
           </div>
         </router-link>
 
-        <router-link to="/tv" class="nav-tv-btn" title="浏览 TV 频道">
-          <!-- 精致电视天线 SVG 标识 -->
+        <router-link :to="tvLink" class="nav-tv-btn" title="浏览 TV 频道">
           <span class="tv-icon-wrapper">
             <svg class="tv-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M7 3L11.5 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
               <path d="M17 3L12.5 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
               <rect x="2.5" y="7.5" width="19" height="13.5" rx="3" stroke="currentColor" stroke-width="1.8" />
-              <path d="M6 11.5H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.8" />
-              <path d="M6 14.5H11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.4" />
+              <path d="M6 11.5H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                stroke-opacity="0.8" />
+              <path d="M6 14.5H11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                stroke-opacity="0.4" />
               <circle cx="18" cy="11.5" r="1.1" fill="currentColor" />
               <circle cx="18" cy="15.5" r="1.1" fill="currentColor" />
             </svg>
@@ -65,10 +65,12 @@
       </div>
 
       <div class="nav-actions">
-        <!-- 原有保存状态、API配置、退出登录等按钮保持不变 -->
         <span v-if="currentConvId" class="save-indicator" :class="saveState.status" role="status">{{ saveLabel }}</span>
         <button v-if="currentConvId" class="glass-pill-btn" @click="retrySave"
           :disabled="saveState.status === 'saving'">保存</button>
+        <button v-if="currentConvId" class="glass-pill-btn" title="重新播放新手操作引导" @click="startTourManually">
+          ❓ 新手引导
+        </button>
         <router-link to="/settings/api" class="nav-link" title="点击进入 API 配置中心">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -90,6 +92,7 @@
       <button v-if="saveState.status === 'conflict' && currentConvId" @click="resolveConflict('remote')">使用云端版本</button>
       <button aria-label="关闭提示" @click="notice = ''">×</button>
     </div>
+
     <!-- 视图平滑推拉切换容器 -->
     <div class="workspace-body">
       <div v-if="loading" class="workspace-loading" role="status">正在加载项目…</div>
@@ -99,43 +102,31 @@
         <main v-if="!currentConvId" key="view-a" class="board-container">
           <div class="board-header">
             <h2 class="board-title">创作项目空间</h2>
-            <p class="board-sub">选择历史对话继续创作，或点击中央加号开启新视听方案</p>
+            <p class="board-sub">每个文件夹是一个创作项目 · 翻开后点任意一页进入工作台</p>
           </div>
 
-          <div class="cards-grid">
-            <div class="square-card add-card" role="button" tabindex="0"
-              :aria-disabled="!initialized || isCreatingConv || loading" @keydown.enter="createNewConversation"
-              @click="createNewConversation">
-              <div class="plus-icon">+</div>
-              <span class="add-text">{{ isCreatingConv ? '正在初始化...' : '开启新创作对话' }}</span>
-              <div class="add-glow"></div>
-            </div>
+          <div class="folders-grid">
+            <GlassFolder label="新建创作项目" :meta="isCreatingConv ? '正在初始化…' : '空白项目'" seed="new-project" action="add"
+              :files="[{ name: '开启新对话', meta: '空白项目', art: true }]" :appear="false"
+              :disabled="!initialized || isCreatingConv || loading" @add="handleCreateNewConversation"
+              @select="handleCreateNewConversation" />
 
-            <div v-for="conv in conversations" :key="conv.id" class="square-card project-card"
-              :style="getCardColorStyle(conv.id)" @click="switchConversation(conv.id)">
-              <div class="card-top-bar">
-                <span class="card-time">{{ formatFullTime(conv.created_at) }}</span>
-                <button class="del-card-btn" title="删除对话" @click.stop="handleDeleteConversation(conv.id)">
-                  ×
-                </button>
-              </div>
-
-              <div class="card-content">
-                <h3 class="card-project-title">{{ conv.title || '新创作对话' }}</h3>
-                <span class="version-tag">版本 v{{ conv.version || 0 }}</span>
-              </div>
-
-              <div class="card-bottom">
-                <span>点击进入工作台 →</span>
-              </div>
-            </div>
+            <GlassFolder v-for="conv in conversations" :key="conv.id" :label="getConvDisplayTitle(conv)"
+              :meta="folderMeta(conv)" :seed="conv.id" action="menu" :appear="false"
+              :renaming="renamingConvId === conv.id" :renaming-value="renamingConvTitle"
+              :files="projectFolderFiles(conv)" @select="() => enterFolderProject(conv)" @rename="startRenameConv(conv)"
+              @delete="handleDeleteConversation(conv.id)"
+              @rename-submit="(value: string) => submitFolderRename(conv, value)" @rename-cancel="cancelRenameConv" />
           </div>
         </main>
 
         <!-- ================= 视图 B：网格节点 AI 视频工作台 ================= -->
-        <div v-else key="view-b" class="canvas-viewport" ref="viewportRef" @mousedown="handleCanvasMouseDown"
-          @contextmenu="openContextMenu" @wheel="handleCanvasZoom">
-          <!-- 左上角悬浮：返回创作项目空间与重置视图 -->
+        <div v-else key="view-b" class="canvas-viewport" :class="{
+          'pan-mode': canvasInteractionMode === 'pan',
+          'is-panning': isPanning
+        }" ref="viewportRef" @mousedown="handleCanvasMouseDown" @contextmenu="openContextMenu"
+          @wheel="handleCanvasZoom">
+          <!-- 左上角悬浮：返回创作项目空间、视角控制与模式切换 -->
           <div class="floating-top-left">
             <button class="glass-pill-btn" @click="backToProjectSpace" title="返回项目空间看板">
               <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -149,22 +140,49 @@
                   d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
               </svg>
             </button>
+
+            <!-- 方案 B：左键交互模式切换（移画布 vs 拉框多选） -->
+            <div class="mode-switch-group" role="group" aria-label="画布左键模式">
+              <button type="button" class="mode-switch-btn" :class="{ active: canvasInteractionMode === 'pan' }"
+                title="左键拖动空白处直接移动画布（按住 Shift 可临时拉框多选）" @click.stop="canvasInteractionMode = 'pan'">
+                ✋ 移画布
+              </button>
+              <button type="button" class="mode-switch-btn" :class="{ active: canvasInteractionMode === 'select' }"
+                title="左键在空白处拖动拉出选框，多选节点" @click.stop="canvasInteractionMode = 'select'">
+                🖱 框选
+              </button>
+            </div>
+
             <button class="glass-pill-btn" @click.stop="addNode('text')">添加文本</button>
             <button class="glass-pill-btn" @click.stop="addNode('image')">添加图片</button>
-            <span class="canvas-project-title">{{ activeConversation?.title || '新创作工作流' }}</span>
+            <button class="glass-pill-btn" @click.stop="addNode('perspective')">🎥 添加视角</button>
+            <button class="glass-pill-btn image-generate-entry" @click.stop="openImageGeneration()">✧ AI 生图</button>
+            <button data-tour="director-btn" class="glass-pill-btn director-entry-btn" @click.stop="openDirectorModal">
+              🎬 全片 AI 统筹
+            </button>
+            <span class="canvas-project-title">{{ activeConversation ? getConvDisplayTitle(activeConversation) :
+              '新创作工作流' }}</span>
           </div>
 
-          <!-- 左侧居中悬浮工具栏：素材库与国际传播指导 -->
+          <!-- 左侧居中悬浮工具栏：视频剪辑、提示词模板库与国际传播指导 -->
           <div class="floating-left-bar">
-            <button class="side-tool-btn" @click="openAssetsDrawer" title="素材库">
+            <button class="side-tool-btn" @click="goToEditor" title="视频剪辑">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243zm0-5.758a3 3 0 10-4.242-4.242 3 3 0 004.242 4.242z" />
               </svg>
-              <span class="tool-tip">素材库</span>
+              <span class="tool-tip">视频剪辑</span>
             </button>
 
-            <button class="side-tool-btn highlight" @click="openGuideModal" title="国际传播指导">
+            <button class="side-tool-btn" @click="openTemplateDrawer" title="提示词模板库">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span class="tool-tip">提示词模板库</span>
+            </button>
+
+            <button data-tour="cultural-btn" class="side-tool-btn highlight" @click="openGuideModal" title="国际传播指导">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -174,11 +192,8 @@
           </div>
 
           <!-- 画布缩放/平移内容层 -->
-         <div 
-  class="canvas-plane" 
-  :class="{ 'is-panning': isPanning }"
-  :style="{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }"
->
+          <div class="canvas-plane" :class="{ 'is-panning': isPanning }"
+            :style="{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }">
             <div v-if="selectionBox.visible" class="selection-box" :style="{
               left: selectionBox.x + 'px',
               top: selectionBox.y + 'px',
@@ -202,7 +217,6 @@
               <!-- 已确认的连线 (双击连线删除) -->
               <g v-for="conn in connections" :key="conn.id" class="conn-group"
                 @dblclick.stop="deleteConnection(conn.id)" title="双击删除此连线">
-                <!-- 宽隐形响应区方便点击 -->
                 <path :d="calculateBezierPath(conn.from, conn.to)" class="connection-hit-path" />
                 <path :d="calculateBezierPath(conn.from, conn.to)" class="connection-base-path" />
                 <path :d="calculateBezierPath(conn.from, conn.to)" class="connection-flow-path" filter="url(#glow)" />
@@ -213,11 +227,16 @@
                 class="connection-temp-path" />
             </svg>
 
-            <!-- 节点列表 -->
-            <div v-for="node in nodes" :key="node.id" class="canvas-node"
-              :class="[node.type, { selected: activeNodeId === node.id || selectedNodeIds.includes(node.id) }]"
-              :style="{ transform: `translate(${node.x}px,${node.y}px)` }" @mousedown.stop="startDragNode($event, node)"
-              @click.stop="selectNode(node, $event)">
+            <!-- 节点列表（单击关联连线节点 / 双击单选该节点 / Shift点击精准增减） -->
+            <div v-for="node in nodes" :key="node.id" class="canvas-node" :class="[
+              node.type,
+              {
+                selected: activeNodeId === node.id || selectedNodeIds.includes(node.id),
+                'linked-selected': connectedSelectionIds.includes(node.id) && activeNodeId !== node.id && !selectedNodeIds.includes(node.id)
+              }
+            ]" :style="{ transform: `translate(${node.x}px,${node.y}px)` }"
+              @mousedown.stop="startDragNode($event, node)" @click.stop="selectNode(node, $event)"
+              @dblclick.stop="isolateSelectNode(node)">
               <!-- 节点左侧连接点 (In) -->
               <div class="node-port in-port"
                 :class="{ 'port-target-active': connectingSource && connectingSource.id !== node.id }" @mousedown.stop
@@ -235,12 +254,13 @@
                   <span v-else>🎬</span>
                 </div>
 
-                <!-- 节点命名（双击修改） -->
+                <!-- 节点命名（双击修改，使用受控本地缓冲状态，防止自动保存打断输入） -->
                 <div class="node-title-wrap">
-                  <input v-if="node.isRenaming" v-model="node.title" class="node-title-input" v-autofocus
-                    maxlength="200" aria-label="小框名称" @mousedown.stop @click.stop @blur="node.isRenaming = false"
-                    @keydown.enter="node.isRenaming = false" />
-                  <span v-else class="node-title" @dblclick.stop="node.isRenaming = true" title="双击进行重命名">
+                  <input v-if="renamingNodeId === node.id" v-model="renamingNodeTitle" class="node-title-input"
+                    v-autofocus maxlength="200" aria-label="小框名称" @mousedown.stop @click.stop
+                    @blur="finishRenameNode(node)" @keydown.enter.prevent="finishRenameNode(node)"
+                    @keydown.esc.stop="cancelRenameNode" />
+                  <span v-else class="node-title" @dblclick.stop="startRenameNode(node)" title="双击标题进行重命名">
                     {{ node.title }}
                   </span>
                 </div>
@@ -261,8 +281,9 @@
                   @focus="editingNodeId = node.id; activeNodeId = node.id" @mousedown.stop @click.stop
                   @keydown.ctrl.enter.prevent="finishNodeEditing" @keydown.escape.stop="finishNodeEditing"></textarea>
                 <div v-else class="node-text-preview msg-content" tabindex="0" :aria-label="node.title + '正文'"
-                  title="双击正文或点击“编辑”修改文本" @mousedown.stop @click.stop="selectNode(node, $event)"
-                  @dblclick.stop="beginNodeEditing(node)" @keydown.enter.prevent="beginNodeEditing(node)" @wheel.stop
+                  title="单击选中关联组，双击单独选中此框，点击右上角“编辑”修改文字" @mousedown.stop @click.stop="selectNode(node, $event)"
+                  @dblclick.stop="isolateSelectNode(node)" @keydown.enter.prevent="beginNodeEditing(node)"
+                  @wheel="!$event.ctrlKey && !$event.metaKey && $event.stopPropagation()"
                   v-html="renderMd(node.content || '')"></div>
                 <div v-if="node.ai_running || (isAgentResponding && aiTargetNodeId === node.id)" class="node-ai-status"
                   role="status">AI 正在协作，回复后需点击“确定并写入小框”…</div>
@@ -279,6 +300,8 @@
 
               <!-- 图片节点 -->
               <div v-else-if="node.type === 'image'" class="node-body image-body">
+                <button class="image-generate-node" @mousedown.stop @click.stop="openImageGeneration(node)">✧ AI
+                  生图</button>
                 <label class="image-upload-hover-pill" @click.stop>
                   <input type="file" accept="image/*" class="hidden-file-input" :disabled="uploading.includes(node.id)"
                     @change="handleImageUpload($event, node)" />
@@ -296,10 +319,69 @@
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                         d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
+                    <p class="empty-image-portrait-note" @pointerdown.stop @mousedown.stop @click.stop>人像素材请使用 AI
+                      生图，参见<button type="button" @click.stop="portraitNoticeOpen = true">人像素材须知</button>。</p>
                   </div>
                 </div>
               </div>
+              <!-- 专属视角节点 (Perspective Node)：不可直接上传替换，仅可进入3D界面调整 -->
 
+              <!-- 专属视角节点 (Perspective Node)：不可直接上传替换，仅可进入3D界面调整 -->
+              <div v-else-if="node.type === 'perspective'" class="node-body perspective-node-body">
+                <div class="perspective-preview-area" @mousedown.stop @dblclick.stop="openPerspectiveEditor(node)">
+                  <template v-if="node.url">
+                    <div class="perspective-frames-row">
+                      <div class="p-frame-item">
+                        <img :src="node.url" alt="起始视角" />
+                        <span class="p-frame-badge">首帧视角</span>
+                      </div>
+                      <template v-if="node.perspective_data?.endFrameUrl">
+                        <span class="p-frame-arrow">→</span>
+                        <div class="p-frame-item">
+                          <img :src="node.perspective_data.endFrameUrl" alt="结束视角" />
+                          <span class="p-frame-badge end">终点视角</span>
+                        </div>
+                      </template>
+                    </div>
+                  </template>
+                  <div v-else class="perspective-empty" @click.stop="openPerspectiveEditor(node)">
+                    <span>🎥 点击进入 3D 空间搭建视角</span>
+                  </div>
+
+                  <!-- 顶部悬浮操作条：重进 3D 界面 & 联动参考图生图 -->
+                 <!-- 顶部悬浮操作条：重进 3D 界面 & 分别生成首帧/尾帧 -->
+<div class="perspective-actions-bar">
+  <button type="button" class="p-action-pill" @click.stop="openPerspectiveEditor(node)">
+    🎥 调 3D
+  </button>
+  <button
+    v-if="node.url"
+    type="button"
+    class="p-action-pill highlight"
+    title="使用首帧 3D 构图与首帧静态描述生成真实首帧图"
+    @click.stop="openImageGenFromPerspective(node, 'start')"
+  >
+    ✧ 生首帧
+  </button>
+  <button
+    v-if="node.perspective_data?.endFrameUrl"
+    type="button"
+    class="p-action-pill highlight end-slot"
+    title="使用终点 3D 构图与尾帧静态描述生成真实尾帧图"
+    @click.stop="openImageGenFromPerspective(node, 'end')"
+  >
+    🏁 生尾帧
+  </button>
+</div>
+                </div>
+
+                <!-- 下半部分：自动解算的空间与运镜描述（允许直接手改微调） -->
+                <div class="perspective-desc-box" @mousedown.stop @click.stop>
+                  <div class="p-desc-label">空间站位与运镜描述（连线自动注入 AI）：</div>
+                  <textarea v-model="node.content" class="p-desc-textarea" rows="5"
+                    placeholder="进入 3D 视角界面定格后自动生成空间构图描述..."></textarea>
+                </div>
+              </div>
               <!-- 视频节点 -->
               <div v-else-if="node.type === 'video'" class="node-body video-body">
                 <video :src="node.url" controls loop playsinline @mousedown.stop @click.stop></video>
@@ -334,14 +416,21 @@
                   <div class="item-desc">首帧图、视觉参考、风格控制</div>
                 </div>
               </div>
+              <div class="menu-item" @click="createNodeFromContext('perspective')">
+                <div class="menu-icon">🎥</div>
+                <div class="menu-info">
+                  <div class="item-name">视角</div>
+                  <div class="item-desc">3D 空间站位、机位角度、运镜参考</div>
+                </div>
+              </div>
             </div>
           </Transition>
 
           <!-- 右下角悬浮：Agent 唤出按钮 -->
           <div class="floating-bottom-right">
-            <button class="agent-orb-btn"
+            <button data-tour="agent-orb" class="agent-orb-btn"
               :class="{ active: isAgentDrawerOpen, generating: isSubmittingJob || isAgentResponding }"
-              @click="toggleAgentDrawer" title="打开 AI 协作" aria-label="打开 AI 协作">
+              @click="handleOrbClickInTour" title="打开 AI 协作">
               <div class="orb-inner">
                 <div class="orb-logo"></div>
               </div>
@@ -364,8 +453,15 @@
             </div>
             <div class="drawer-tabs" role="tablist" aria-label="创作步骤">
               <button role="tab" :aria-selected="agentTab === 'chat'" @click="agentTab = 'chat'">AI 协作</button>
+              <button role="tab" :aria-selected="agentTab === 'image'" @click="openImageGeneration()">素材生图</button>
               <button role="tab" :aria-selected="agentTab === 'video'" @click="agentTab = 'video'">生成视频</button>
             </div>
+
+           <ImageGenerationPanel embedded :open="imageGenerationOpen" :account-id="accountId"
+  :conversation-id="currentConvId" :nodes="nodes" :connections="connections" :canvas-busy="loading"
+  :source-node-id="imageSourceNodeId" :source-slot="imageSourceSlot"
+  @close="isAgentDrawerOpen = false" @insert="insertGeneratedImage"
+  @portrait-notice="portraitNoticeOpen = true" />
 
             <div v-show="agentTab === 'chat'" class="drawer-conversation">
               <div class="ai-target-picker">
@@ -378,7 +474,7 @@
                       node.title }}</option>
                   </select>
                 </div>
-                <small>自由讨论不会改动小框。点击“确定并写入小框”后，待写入正文才会替换小框文字，可撤销。</small>
+                <small>单击节点自动带入连线参考；双击节点只选单个，再按住 Shift 点击可精准加减参考节点。</small>
               </div>
               <div v-if="referencedNodes.length" class="node-binding-banner">
                 <div class="banner-tags"><span class="banner-label">参考：</span><span v-for="node in referencedNodes"
@@ -391,13 +487,13 @@
                 <div v-for="msg in messages" :key="msg.id" :class="['message-row', msg.role]">
                   <div class="avatar">{{ msg.role === 'user' ? '你' : 'AI' }}</div>
                   <div class="bubble">
-                    <div v-if="msg.model_name === 'local-preview'" class="message-source">历史模拟回复 · 江南旅行示例</div>
+                    <div v-if="msg.model_name === 'local-preview'" class="message-source">历史示例回复</div>
                     <div v-else-if="msg.model_name" class="message-source">{{ msg.model_name }}</div>
                     <div class="msg-content" v-html="renderMd(msg.content)"></div>
                     <div v-if="aiTargetNode?.pending_ai?.message_id === msg.id" class="pending-content-card">
                       <div class="pending-content-title">待写入正文 · {{ aiTargetNode.title }}</div>
                       <p v-if="aiTargetNode.pending_ai.source_model === 'local-preview'" class="proposal-help">
-                        这是之前的模拟测试内容。发送消息后，真实 AI 会为你重新创作。</p>
+                        这是历史示例内容。发送新的创作要求，即可获得 AI 回复。</p>
                       <p v-else class="proposal-help">下方正文是点击“确定并写入小框”后实际写入的内容，聊天中的解释不会写入。</p>
                       <div class="msg-content" v-html="renderMd(aiTargetNode.pending_ai.content)"></div>
                       <p v-if="aiTargetNode.pending_ai.original !== undefined && aiTargetNode.pending_ai.original !== (aiTargetNode.content || '')"
@@ -409,7 +505,10 @@
                 </div>
                 <div v-if="isAgentResponding" class="message-row assistant">
                   <div class="avatar">AI</div>
-                  <div class="bubble thinking"><span class="loading-spinner"></span><span>AI 正在回复，小框原文已保留…</span></div>
+                  <div class="bubble thinking" role="status" aria-live="polite">
+                    <span class="loading-spinner" aria-hidden="true"></span>
+                    <span class="thinking-text">AI 正在回复，小框原文已保留…</span>
+                  </div>
                 </div>
               </div>
               <div class="drawer-input-box">
@@ -435,14 +534,17 @@
                 <h3 class="spec-quick-header">把选中的小框生成视频</h3>
                 <p class="generation-help">选中一个或多个小框，AI 会先给出可直接生成的最终方案，再提供可选建议。缺少的创作细节会补全并注明。</p>
                 <div class="generation-source-list">当前选中：{{videoSourceNodes.map(n => n.title).join('、') || '请先在画布选中小框'
-                  }}</div>
-                <small class="generation-help">Ctrl 点击或拖动画布框选可选择多个小框。</small>
+                }}</div>
+                <small class="generation-help">单击节点自动选中连线关联项；双击节点变为单选，按住 Shift 点击可精准勾选特定节点。</small>
                 <p v-if="videoSourceNodes.some(n => n.pending_ai)" class="generation-help">部分小框有尚未采用的 AI
                   正文。视频只使用小框当前文字；需要采用时，请先回到“AI 协作”写入。</p>
+                <p class="generation-help portrait-channel-help" @mousedown.stop>使用人像素材时，图片生成通道需与视频生成通道配套同源。<button
+                    type="button" @click.stop="portraitNoticeOpen = true">人像素材须知</button></p>
                 <div class="spec-field-mini"><label for="video-api">视频生成通道</label>
                   <select id="video-api" v-model="selectedApiConfigId" :disabled="isSubmittingJob">
                     <option value="platform">平台体验通道（每日限 1 次）</option>
-                    <option v-for="cfg in apiConfigs" :key="cfg.id" :value="cfg.id">{{ cfg.display_name }} ({{ cfg.remote_model_id }})</option>
+                    <option v-for="cfg in apiConfigs" :key="cfg.id" :value="cfg.id">{{ cfg.display_name }} ({{
+                      cfg.remote_model_id }})</option>
                   </select>
                 </div>
                 <p v-if="targetLoading" class="generation-help" role="status">正在读取模型能力…</p>
@@ -461,60 +563,79 @@
                 <p class="generation-help">{{ videoModeHelp }}</p>
                 <div v-if="canvas.video_mode === 'first_last_frame_to_video'" class="video-generation-settings">
                   <div class="spec-field-mini"><label for="video-first-frame">首帧图片</label>
-                    <select id="video-first-frame" v-model="canvas.video_input_roles.first_frame_node_id" :disabled="isSubmittingJob">
+                    <select id="video-first-frame" v-model="canvas.video_input_roles.first_frame_node_id"
+                      :disabled="isSubmittingJob">
                       <option value="">按画布顺序使用第一张图片</option>
-                      <option v-for="image in videoImageNodes" :key="image.id" :value="image.id">{{ image.title }}</option>
+                      <option v-for="image in videoImageNodes" :key="image.id" :value="image.id">{{ image.title }}
+                      </option>
                     </select>
                   </div>
                   <div class="spec-field-mini"><label for="video-last-frame">尾帧图片</label>
-                    <select id="video-last-frame" v-model="canvas.video_input_roles.last_frame_node_id" :disabled="isSubmittingJob">
+                    <select id="video-last-frame" v-model="canvas.video_input_roles.last_frame_node_id"
+                      :disabled="isSubmittingJob">
                       <option value="">按画布顺序使用第二张；仅一张时沿用首帧（模型支持时）</option>
-                      <option v-for="image in videoImageNodes" :key="image.id" :value="image.id">{{ image.title }}</option>
+                      <option v-for="image in videoImageNodes" :key="image.id" :value="image.id">{{ image.title }}
+                      </option>
                     </select>
                   </div>
                 </div>
                 <div class="video-generation-settings">
                   <div class="spec-field-mini"><label for="video-duration">视频时长（秒，必填）</label>
-                    <select v-if="selectedGenerationTarget?.profile?.image_constraints" id="video-duration"
-                      v-model="canvas.video_duration_seconds" required :disabled="isSubmittingJob">
-                      <option disabled :value="null">请选择时长</option>
-                      <option v-for="duration in videoDurationOptions" :key="duration" :value="duration">{{ duration }} 秒</option>
-                    </select>
-                    <input v-else id="video-duration" v-model="videoDurationInput" type="number" min="1" max="15" step="1"
-                      required placeholder="填写 1–15 秒" :disabled="isSubmittingJob" />
+                    <div class="duration-control">
+                      <input id="video-duration" v-model="videoDurationInput" type="number"
+                        :min="videoDurationBounds.min" :max="videoDurationBounds.max" step="1" required
+                        :placeholder="`填写 ${videoDurationBounds.min}–${videoDurationBounds.max} 秒`"
+                        :disabled="isSubmittingJob" />
+                      <div class="duration-stepper">
+                        <button type="button" aria-label="减少 1 秒" aria-controls="video-duration"
+                          :disabled="isSubmittingJob || (videoDurationInput !== '' && Number(videoDurationInput) <= videoDurationBounds.min)"
+                          @click="adjustVideoDuration(-1)">−</button>
+                        <button type="button" aria-label="增加 1 秒" aria-controls="video-duration"
+                          :disabled="isSubmittingJob || (videoDurationInput !== '' && Number(videoDurationInput) >= videoDurationBounds.max)"
+                          @click="adjustVideoDuration(1)">+</button>
+                      </div>
+                    </div>
                   </div>
                   <div class="spec-field-mini"><label for="video-resolution">视频清晰度（必选）</label>
                     <select id="video-resolution" v-model="canvas.video_resolution" required
                       :disabled="isSubmittingJob">
                       <option disabled value="">请选择清晰度</option>
-                      <option v-for="resolution in videoResolutionOptions" :key="resolution" :value="resolution">{{ resolution }}</option>
+                      <option v-for="resolution in videoResolutionOptions" :key="resolution" :value="resolution">{{
+                        resolution === '4k' ? '4K' : resolution }}</option>
                     </select>
                   </div>
                 </div>
                 <p v-if="videoSettingsReason" class="generation-help" role="status">{{ videoSettingsReason }}</p>
                 <p class="generation-help">AI 会按当前模型与设置审理，说明必要的参数调整和图片处理。点击生成即采用审理结果，画布原图保留。修改内容、通道、模式或参数后需重新审理。</p>
-                <button class="prepare-video-btn"
+                <button data-tour="prepare-video-btn" class="prepare-video-btn"
                   :disabled="!videoSourceNodes.length || !!videoSettingsReason || targetLoading || isPreparingVideo || isAgentResponding || isSubmittingJob || isConfirming"
-                  @click="prepareVideo">{{ isPreparingVideo ? 'AI 正在审理…' : 'AI审理方案' }}</button>
+                  @click="prepareVideo">
+                  {{ isPreparingVideo ? 'AI 正在审理…' : '1. AI审理方案' }}
+                </button>
                 <div v-if="videoReview" class="video-review-feedback" :class="videoReview.kind" role="status"
                   aria-live="polite">
                   <div class="review-heading">{{ videoReview.kind === 'loading' ? 'AI审理中' :
                     !videoReviewFresh ? '上次审理结果（内容、模型或设置已变化）' : 'AI审理结果' }}</div>
                   <div class="msg-content" v-html="renderMd(videoReview.content)"></div>
                 </div>
-                <div v-if="project?.compiled_prompt && canvas.generation_source_ids.length && canvas.generation_review?.status === 'ready'"
+                <div
+                  v-if="project?.compiled_prompt && canvas.generation_source_ids.length && canvas.generation_review?.status === 'ready'"
                   class="video-prompt-preview">
                   <div class="prompt-status">{{ videoSelectionReady ? '方案已准备好，可直接生成' : '生成来源或参数已变化，请重新审理方案' }}</div>
                   <div class="prompt-settings">{{ project.current_spec.duration_seconds }} 秒 · {{
-                    project.current_spec.aspect_ratio === 'adaptive' ? '随素材自适应' : project.current_spec.aspect_ratio }} · {{ canvas.generation_settings?.resolution || '清晰度未确认' }} · {{
-                    generationModeLabel }}</div>
+                    project.current_spec.aspect_ratio === 'adaptive' ? '随素材自适应' : project.current_spec.aspect_ratio }} ·
+                    {{ canvas.generation_settings?.resolution || '清晰度未确认' }} · {{
+                      generationModeLabel }}</div>
                   <small>生成使用审理结果中的最终参数。原始小框和上方输入保留；如需修改，请调整后重新审理。</small>
                 </div>
-               <button class="create-video-btn" :disabled="!!videoGenerationDisabledReason || isJobRunning"
+                <button class="create-video-btn" :disabled="!!videoGenerationDisabledReason || isJobRunning"
                   :aria-describedby="videoGenerationDisabledReason ? 'video-generation-reason' : undefined"
-                  @click="submitVideoJob">{{ isSubmittingJob ? '正在提交生成…' : isJobRunning ? '视频生成中…' : '2. 确认并生成视频' }}</button>
+                  @click="submitVideoJob">{{ isSubmittingJob ? '正在提交生成…' : isJobRunning ? '视频生成中…' : '2. 确认并生成视频'
+                  }}</button>
                 <p v-if="videoGenerationDisabledReason" id="video-generation-reason" class="generation-help"
-                  role="status">{{ videoGenerationDisabledReason }}</p>
+                  role="status">{{
+                  videoGenerationDisabledReason }}</p>
+                <p v-if="videoSubmissionError" class="video-failure-detail" role="status">{{ videoSubmissionError }}</p>
                 <div v-if="activeJob" class="active-job-strip">
                   <div class="progress-bar-bg">
                     <div class="progress-bar-inner" :class="{
@@ -525,10 +646,11 @@
                   </div>
                   <span class="status-txt">{{
                     activeJob.status === 'succeeded' ? '生成完成' :
-                    activeJob.status === 'failed' ? '视频生成失败' :
-                    activeJob.status === 'cancelled' ? '任务已取消' :
-                    '生成中…（厂商未提供进度）'
+                      activeJob.status === 'failed' ? '视频生成失败' :
+                        activeJob.status === 'cancelled' ? '任务已取消' :
+                          '生成中…（厂商未提供进度）'
                   }}</span>
+                  <p v-if="activeJob.error?.message" class="video-failure-detail">{{ activeJob.error.message }}</p>
                 </div>
               </div>
             </div>
@@ -537,55 +659,107 @@
       </Transition>
     </div>
 
-    <!-- ================= 国际传播指引弹窗 ================= -->
+    <PortraitMaterialNotice :open="portraitNoticeOpen" @close="portraitNoticeOpen = false" />
+    <Teleport to="body">
+      <div v-if="portraitFailure" class="portrait-failure-mask" @click.self="portraitFailure = null"
+        @keydown.esc.prevent="portraitFailure = null" @keydown.tab.prevent="portraitClose?.focus()">
+        <section class="portrait-failure-dialog" role="alertdialog" aria-modal="true"
+          aria-labelledby="portrait-failure-title" aria-describedby="portrait-failure-description">
+          <h3 id="portrait-failure-title">人像图片未通过生成要求</h3>
+          <p id="portrait-failure-description">{{ portraitFailureMessage }}</p>
+          <p v-if="portraitFailure.message" class="portrait-vendor-detail">{{ portraitFailure.message }}</p>
+          <button ref="portraitClose" @click="portraitFailure = null">知道了</button>
+        </section>
+      </div>
+    </Teleport>
+
+    <!-- 提示词模板库抽屉（传入画布 nodes 供新建模板时直接导入） -->
+    <PromptTemplateDrawer :open="showTemplateDrawer" :nodes="nodes" @close="showTemplateDrawer = false"
+      @inject="applyTemplateToNode" />
+
+    <!-- 全片 AI 统筹向导弹窗 -->
+    <GlobalAiDirectorModal :open="showDirectorModal" :conversation-id="currentConvId" :countries="countryList"
+      @close="showDirectorModal = false" @apply-plan="handleApplyGlobalPlan" />
+ <OnboardingOverlay
+      :open="isTourOpen && !!currentConvId && !showGuideModal"
+      :step="currentStep"
+      :step-index="currentStepIndex"
+      :total-steps="totalSteps"
+      @next="handleTourNext"
+      @prev="prevStep"
+      @skip="finishTour(accountId)"
+      @load-sample="handleLoadSampleProject"
+    />
+    <!-- 只有真正打开时才挂载 3D 引擎，关闭时彻底销毁释放 GPU 和全局事件！ -->
+    <Perspective3DModal v-if="perspectiveModal.open" :open="perspectiveModal.open"
+      :initial-data="editingPerspectiveNode?.perspective_data || null" :initial-url="editingPerspectiveNode?.url || ''"
+      :initial-description="editingPerspectiveNode?.content || ''" :is-saving="perspectiveModal.saving"
+      @close="perspectiveModal.open = false" @confirm="handleConfirmPerspective" />
+    <!-- ================= 国际传播指引弹窗（多选 & 后端负面提示词合并） ================= -->
+  <!-- ================= 国际传播指引弹窗（多选 & 后端负面提示词合并） ================= -->
     <div v-if="showGuideModal" class="guide-modal-mask" @click.self="closeGuideModal">
       <div class="guide-modal-box">
+        <!-- 新增：融合式引导提示条（未完成过新手教程时显示） -->
+        <div v-if="isFirstTimeOnboarding" class="guide-onboarding-banner">
+          <span>👋 欢迎来到「你好世界」！先选择目标传播国家生成负面提示词，完成或关闭后将带您快速熟悉画布操作 →</span>
+          <button type="button" class="skip-all-tour-btn" @click="skipAllOnboardingFromGuide">跳过全部引导</button>
+        </div>
+
         <div class="guide-modal-header">
           <div class="modal-title-group">
             <span class="modal-badge">CULTURAL GUIDANCE</span>
             <h3 class="modal-title">国际传播叙事指引与受众偏好</h3>
+            <p class="modal-sub-desc">请选择目标传播国家/地区（支持多选），系统将自动从后端读取并组合对应的负面提示词</p>
           </div>
           <button class="cancel-action-btn" @click="closeGuideModal">算了</button>
         </div>
 
-        <div class="countries-tab-bar">
-          <button v-for="country in countryList" :key="country.code" class="country-tab"
-            :class="{ active: selectedCountryCode === country.code }" @click="selectCountry(country.code)">
-            <span class="flag-icon">{{ country.flag }}</span>
+        <!-- 加载状态 / 错误状态 / 纯国家名称多选按钮组 -->
+        <div v-if="isLoadingCountries" class="countries-status-tip">正在从服务端加载国家配置…</div>
+        <div v-else-if="countriesLoadError" class="countries-status-tip error">
+          <span>{{ countriesLoadError }}</span>
+          <button type="button" class="retry-inline-btn" @click="fetchCountryNegativePrompts">重试</button>
+        </div>
+        <div v-else-if="!countryList.length" class="countries-status-tip">暂无国家配置，请联系后端管理员初始化数据库</div>
+        <div v-else class="countries-multi-grid">
+          <button v-for="country in countryList" :key="country.code" type="button" class="country-select-pill"
+            :class="{ active: selectedCountryCodes.includes(country.code) }" @click="toggleCountry(country.code)">
             <span>{{ country.name }}</span>
+            <span v-if="selectedCountryCodes.includes(country.code)" class="check-mark">✓</span>
           </button>
         </div>
 
+        <!-- 选中国家的详情与合并后的负面提示词预览 -->
         <div class="guidance-content-box">
           <div class="guidance-header">
-            <h4 class="country-target-name">{{ currentCountryGuide.name }}受众视听特征与叙事建议</h4>
-            <span class="lang-pill">{{ currentCountryGuide.lang }}</span>
+            <h4 class="country-target-name">
+              {{selectedCountries.length ? `已选：${selectedCountries.map(c => c.name).join('、')}` : '请至少选择一个国家/地区'}}
+            </h4>
+            <span class="lang-pill" v-if="selectedCountries.length">已选 {{ selectedCountries.length }} 项</span>
           </div>
 
-          <div class="guidance-detail-card">
-            <div class="guide-block">
-              <span class="block-label">审美喜好与节奏：</span>
-              <p class="block-desc">{{ currentCountryGuide.aesthetic }}</p>
-            </div>
-            <div class="guide-block">
-              <span class="block-label">叙事共情逻辑：</span>
-              <p class="block-desc">{{ currentCountryGuide.narrative }}</p>
-            </div>
-            <div class="guide-block highlight-block">
-              <span class="block-label">避免踩雷与文化禁忌：</span>
-              <p class="block-desc">{{ currentCountryGuide.taboo }}</p>
-            </div>
+          <div v-if="selectedCountries.some(c => c.taboo)" class="guidance-detail-card">
+            <template v-for="item in selectedCountries" :key="item.code">
+              <div v-if="item.taboo" class="guide-block highlight-block">
+                <span class="block-label">{{ item.name }} · 文化禁忌与规避：</span>
+                <p class="block-desc">{{ item.taboo }}</p>
+              </div>
+            </template>
           </div>
 
+          <!-- 最终合并生成的负面提示词预览 -->
           <div class="prompt-snippet-box">
-            <div class="snippet-label">可注入节点的特化创作指令：</div>
-            <div class="snippet-text">{{ currentCountryGuide.promptText }}</div>
+            <div class="snippet-label">待注入节点的合并负面提示词（Negative Prompt）：</div>
+            <div class="snippet-text">
+              {{ combinedNegativePrompt ? `负面提示词：${combinedNegativePrompt}` : '未选择国家，暂无负面提示词' }}
+            </div>
           </div>
         </div>
 
         <div class="guide-modal-footer">
-          <span class="footer-tip desktop-only">点击下方按钮可直接把建议放入当前文本节点</span>
-          <button class="apply-to-chat-btn" @click="applyGuidanceToNode">
+          <span class="footer-tip desktop-only">点击右侧按钮将合并后的负面提示词直接写入“负面提示词”文本节点</span>
+          <button class="apply-to-chat-btn" :disabled="!selectedCountryCodes.length || !combinedNegativePrompt"
+            @click="applyGuidanceToNode">
             注入文本节点
           </button>
         </div>
@@ -595,77 +769,649 @@
 </template>
 
 <script setup lang="ts">
+import Perspective3DModal from '@/components/Perspective3DModal.vue';
+import GlobalAiDirectorModal from '@/components/GlobalAiDirectorModal.vue';
+import type { DirectorBreakdownResponse } from '@/services/director';
+import PromptTemplateDrawer from '@/components/PromptTemplateDrawer.vue';
+import {
+  listCulturalGuidances,
+  createCulturalGuidance,
+  updateCulturalGuidance,
+  type CulturalGuidanceItem,
+  type CreateCulturalGuidancePayload,
+  type UpdateCulturalGuidancePayload,
+} from '@/services/culturalGuidance';
 import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue';
 import { useWorkspace, newId } from '@/composables/useWorkspace';
-import type { FlowNode, FlowConnection } from '@/types/canvas';
+import PortraitMaterialNotice from '@/components/PortraitMaterialNotice.vue';
+import ImageGenerationPanel from '@/components/ImageGenerationPanel.vue';
+import GlassFolder from '@/components/project/GlassFolder.vue';
+import { collaborationReferenceIds, portraitFailureMessage } from '@/services/workspaceFeedback';
+import { createImageNode } from '@/services/imageGeneration';
+import type { ImageJob } from '@/types/imageGeneration';
+import type { FlowNode, FlowConnection, PerspectiveSceneData } from '@/types/canvas';
 import { renderMd } from '@/utils/markdown';
-import { generationContextMatches, generationMatches, generationSources, videoDurationChoices, videoGenerationBlockReason, videoSettingsBlockReason } from '@/services/generationState';
+import {
+  generationContextMatches,
+  generationMatches,
+  generationSources,
+  videoDurationBounds as videoDurationBoundsOf,
+  videoResolutionChoices,
+  videoGenerationBlockReason,
+  videoSettingsBlockReason,
+} from '@/services/generationState';
+import { useRouter, useRoute } from 'vue-router';
+import request from '@/utils/request';
+import OnboardingOverlay from '@/onboarding/OnboardingOverlay.vue';
+import { useOnboarding } from '@/onboarding/useOnboarding';
+import { buildSampleProjectGraph } from '@/onboarding/tourConfig';
 
-
-import { useRouter, useRoute } from 'vue-router'; // 确保引入了 useRoute
-
+const router = useRouter();
 const route = useRoute();
 
-onMounted(async () => {
-  // 如果通过跳转带入了 conv_id，直接自动切换至该对话进入 B 页面
-  if (route.query.conv_id) {
-    await switchConversation(String(route.query.conv_id));
-  } else if (!currentConvId.value && conversations.value.length > 0) {
-    // 若希望每次直接进入 B 页面，可默认激活最近的一个会话
-    // await switchConversation(conversations.value[0].id);
-  }
-});
 const workspace = useWorkspace();
 const {
-  canvas, nodes, connections, pan, zoom, conversations, currentConvId, messages, inputContent,
+  canvas, nodes, connections, pan, zoom, conversations, currentConvId, accountId, messages, inputContent,
   project, apiConfigs, selectedApiConfigId, isSubmittingJob, isConfirming, isAgentResponding,
   selectedGenerationTarget, targetLoading, targetError,
-  isCreatingConv, isAgentDrawerOpen, referencedNodeIds, aiTargetNodeId, activeJob,
+  isCreatingConv, isAgentDrawerOpen, referencedNodeIds, aiTargetNodeId, activeJob, portraitFailure, videoSubmissionError,
   generationReady, isPreparingVideo, videoReview, initialized, loading, notice, saveState, saveLabel, uploading,
   switchConversation, createNewConversation, backToProjectSpace, retrySave, resolveConflict,
   restoreBeforeAi, handleLogout,
 } = workspace;
+
+// 从项目画布进 TV 时带上 conv，TV 的返回才能落回这个项目
+const tvLink = computed(() => ({
+  path: '/tv',
+  query: {
+    from: 'workspace',
+    ...(currentConvId.value ? { conv: currentConvId.value } : {}),
+  },
+}));
+
+function goToEditor() {
+  router.push('/editor');
+}
+
 const viewportRef = ref<HTMLElement | null>(null);
 const messagesContainerRef = ref<HTMLElement | null>(null);
 const textareaRef = ref<HTMLTextAreaElement | null>(null);
-const agentTab = ref<'chat' | 'video'>('chat');
+const portraitNoticeOpen = ref(false);
+watch(currentConvId, () => { portraitNoticeOpen.value = false; });
+const portraitClose = ref<HTMLButtonElement | null>(null);
+let portraitPreviousFocus: HTMLElement | null = null;
+watch(portraitFailure, async value => {
+  if (value) {
+    portraitPreviousFocus = document.activeElement as HTMLElement;
+    await nextTick();
+    portraitClose.value?.focus();
+  } else if (portraitPreviousFocus?.isConnected) {
+    portraitPreviousFocus.focus();
+  }
+});
+
+// ==================== 方案 B：画布左键交互模式（'pan' 移画布 | 'select' 框选） ====================
+const canvasInteractionMode = ref<'pan' | 'select'>('pan');
+const isSpacePressed = ref(false);
+
+// ==================== 1. 项目卡片重命名功能（左下角改名按钮） ====================
+const renamingConvId = ref('');
+const renamingConvTitle = ref('');
+const customConvTitles = reactive<Record<string, string>>(
+  JSON.parse(localStorage.getItem('custom_conv_titles') || '{}')
+);
+
+function getConvDisplayTitle(conv: { id: string; title?: string | null }) {
+  return customConvTitles[conv.id] || conv.title || '新创作对话';
+}
+
+function startRenameConv(conv: { id: string; title?: string | null }) {
+  renamingConvId.value = conv.id;
+  renamingConvTitle.value = getConvDisplayTitle(conv);
+}
+
+// ==================== 项目空间：玻璃文件夹 ====================
+type FolderSheet = {
+  name: string;
+  meta?: string;
+  art?: boolean;
+  danger?: boolean;
+  disabled?: boolean;
+  kind?: 'text' | 'image' | 'video' | 'perspective';
+  body?: string;
+  image?: string;
+};
+type FolderPreview = { sheets: FolderSheet[]; nodeCount: number; loaded: boolean };
+
+const folderPreviews = reactive<Record<string, FolderPreview>>({});
+const previewQueue = new Set<string>();
+const folderMeta = (conv: { id: string; version?: number; created_at?: string | null }) => {
+  const preview = folderPreviews[conv.id];
+  if (preview?.loaded && preview.nodeCount > 0) return `${preview.nodeCount} 个画布节点`;
+  const time = formatFullTime(conv.created_at || '');
+  return time ? `v${conv.version || 0} · ${time}` : `v${conv.version || 0}`;
+};
+
+const NODE_TYPE_LABEL: Record<string, string> = {
+  text: '文本',
+  image: '图片',
+  video: '视频',
+  perspective: '3D 视角',
+};
+
+function sheetsFromCanvas(data: any): { sheets: FolderSheet[]; nodeCount: number } {
+  const nodes: any[] = Array.isArray(data?.nodes) ? data.nodes : [];
+  if (!nodes.length) return { sheets: [{ name: '空白画布', meta: '还没有内容' }], nodeCount: 0 };
+  const TYPE_RANK: Record<string, number> = { video: 1, perspective: 2, text: 3, image: 4 };
+  const hasImage = (node: any) =>
+    node?.type === 'image' && typeof node?.url === 'string' && node.url.trim().length > 0;
+  const ordered = [...nodes].sort((a, b) => {
+    const byImage = Number(!hasImage(a)) - Number(!hasImage(b));
+    if (byImage !== 0) return byImage;
+    return (TYPE_RANK[a?.type] ?? 9) - (TYPE_RANK[b?.type] ?? 9);
+  });
+
+  const sheets = ordered.slice(0, 6).map(node => {
+    const kind = (node?.type || 'text') as FolderSheet['kind'];
+    const type = NODE_TYPE_LABEL[node?.type] || '节点';
+    const title = (node?.title || type).toString().trim() || type;
+    const rawBody = (node?.content || '').toString().replace(/\r/g, '').trim();
+    const image = kind === 'image' && typeof node?.url === 'string' ? node.url : undefined;
+    return {
+      name: title.length > 18 ? title.slice(0, 18) + '…' : title,
+      meta: type,
+      kind,
+      image,
+      body: kind === 'text' && rawBody ? rawBody : undefined,
+    } as FolderSheet;
+  });
+  return { sheets, nodeCount: nodes.length };
+}
+
+async function prefetchFolderPreview(convId: string) {
+  if (previewQueue.has(convId) || folderPreviews[convId]?.loaded) return;
+  previewQueue.add(convId);
+  folderPreviews[convId] = { sheets: [{ name: '正在读取项目…', meta: '稍等', disabled: true }], nodeCount: 0, loaded: false };
+  try {
+    const data = await request.get<any, any>(`/conversations/${encodeURIComponent(convId)}/project`, { timeout: 12000 });
+    const { sheets, nodeCount } = sheetsFromCanvas(data?.canvas_data);
+    folderPreviews[convId] = { sheets, nodeCount, loaded: true };
+  } catch {
+    folderPreviews[convId] = { sheets: [{ name: '进入工作台', meta: '读取失败，点开重试' }], nodeCount: 0, loaded: true };
+  } finally {
+    previewQueue.delete(convId);
+  }
+}
+
+async function prefetchAllFolders() {
+  const ids = conversations.value
+    .slice(0, 12)
+    .map(conv => conv.id)
+    .filter(id => !folderPreviews[id]?.loaded);
+  const workers = Array.from({ length: 3 }, async () => {
+    for (; ;) {
+      const next = ids.shift();
+      if (!next) return;
+      await prefetchFolderPreview(next);
+    }
+  });
+  await Promise.all(workers);
+}
+
+function projectFolderFiles(conv: { id: string }): FolderSheet[] {
+  return folderPreviews[conv.id]?.sheets ?? [{ name: '正在读取项目…', meta: '稍等', disabled: true }];
+}
+
+function enterFolderProject(conv: { id: string }) {
+  void switchConversation(conv.id);
+}
+
+function submitFolderRename(conv: { id: string; title?: string | null }, value: string) {
+  renamingConvTitle.value = value;
+  void finishRenameConv(conv);
+}
+
+function cancelRenameConv() {
+  renamingConvId.value = '';
+  renamingConvTitle.value = '';
+}
+
+async function finishRenameConv(conv: { id: string; title?: string | null }) {
+  if (renamingConvId.value !== conv.id) return;
+  const trimmed = renamingConvTitle.value.trim();
+  renamingConvId.value = '';
+  if (!trimmed) return;
+
+  conv.title = trimmed;
+  customConvTitles[conv.id] = trimmed;
+  localStorage.setItem('custom_conv_titles', JSON.stringify(customConvTitles));
+
+  try {
+    if (typeof (workspace as any).renameConversation === 'function') {
+      await (workspace as any).renameConversation(conv.id, trimmed);
+    } else {
+      await fetch(`/api/v1/conversations/${encodeURIComponent(conv.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ title: trimmed })
+      }).catch(() => { });
+    }
+  } catch {
+    // 本地已保存
+  }
+}
+
+// ==================== 2. 节点重命名修复 & 初始/新增节点命名规则 ====================
+const renamingNodeId = ref('');
+const renamingNodeTitle = ref('');
+
+function startRenameNode(node: FlowNode) {
+  if (loading.value) return;
+  renamingNodeId.value = node.id;
+  renamingNodeTitle.value = node.title || '';
+}
+
+function finishRenameNode(node: FlowNode) {
+  if (renamingNodeId.value !== node.id) return;
+  const nextTitle = renamingNodeTitle.value.trim();
+  if (nextTitle) {
+    node.title = nextTitle;
+  }
+  renamingNodeId.value = '';
+  renamingNodeTitle.value = '';
+}
+
+function cancelRenameNode() {
+  renamingNodeId.value = '';
+  renamingNodeTitle.value = '';
+}
+
+function normalizeInitialNodeTitles() {
+  const legacyTextDefaults = new Set(['视频脚本', '视频脚本1', '分镜脚本']);
+  const legacyImageDefaults = new Set(['参考图', '参考图1', '首帧图']);
+
+  const textNodes = nodes.value.filter(n => n.type === 'text');
+  const imageNodes = nodes.value.filter(n => n.type === 'image');
+
+  if (textNodes.length > 0 && legacyTextDefaults.has(textNodes[0].title)) {
+    textNodes[0].title = '文本节点';
+  }
+  if (imageNodes.length > 0 && legacyImageDefaults.has(imageNodes[0].title)) {
+    imageNodes[0].title = '图片节点';
+  }
+}
+
+watch(
+  () => [currentConvId.value, nodes.value.length],
+  () => {
+    normalizeInitialNodeTitles();
+  },
+  { immediate: true }
+);
+
+function getNextNodeTitle(type: 'text' | 'image' | 'perspective'): string {
+  const baseName =
+    type === 'text' ? '文本节点' : type === 'image' ? '图片节点' : '视角节点';
+  const sameTypeNodes = nodes.value.filter(n => n.type === type);
+
+  if (sameTypeNodes.length === 0) {
+    return baseName;
+  }
+
+  const usedNumbers = new Set<number>();
+  const regex = new RegExp(`^${baseName}\\s*(\\d+)$`);
+  for (const n of sameTypeNodes) {
+    const match = (n.title || '').trim().match(regex);
+    if (match) {
+      usedNumbers.add(Number(match[1]));
+    }
+  }
+
+  let nextNum = 1;
+  while (usedNumbers.has(nextNum)) {
+    nextNum++;
+  }
+  return `${baseName}${nextNum}`;
+}
+
+const agentTab = ref<'chat' | 'image' | 'video'>('chat');
 const isAgentExpanded = ref(false);
 const activeNodeId = ref('');
+const imageGenerationOpen = computed(() => isAgentDrawerOpen.value && agentTab.value === 'image');
+const imageSourceNodeId = ref('');
+const imageSourceSlot = ref<'start' | 'end'>('start');
+
+function openImageGeneration(node?: FlowNode, slot: 'start' | 'end' = 'start') {
+  if (loading.value || !currentConvId.value) return;
+  const fallbackSelectedVisual =
+    node ||
+    [...selectedNodeIds.value, activeNodeId.value]
+      .map(id => nodes.value.find(n => n.id === id))
+      .find((n): n is FlowNode => !!n && (n.type === 'image' || n.type === 'perspective') && !!n.url);
+
+  imageSourceNodeId.value = fallbackSelectedVisual?.id || '';
+  imageSourceSlot.value = slot;
+  agentTab.value = 'image';
+  isAgentDrawerOpen.value = true;
+}
+
+
+
+function insertGeneratedImage(job: ImageJob) {
+  if (loading.value || job.conversation_id !== currentConvId.value) return;
+  const source = nodes.value.find(n => n.id === imageSourceNodeId.value);
+  const nextTitle = getNextNodeTitle('image');
+  const node = createImageNode(nodes.value, job, newId(), source);
+  if (!node) return;
+  node.title = nextTitle;
+  nodes.value.push(node);
+  activeNodeId.value = node.id;
+  notice.value = '图片已插入画布，可用作参考图或首帧。';
+}
+
+watch(currentConvId, () => { imageSourceNodeId.value = ''; });
 const editingNodeId = ref('');
 const nodeEditors = new Map<string, HTMLTextAreaElement>();
+
 function setNodeEditor(id: string, element: unknown) {
   if (element instanceof HTMLTextAreaElement) nodeEditors.set(id, element);
   else nodeEditors.delete(id);
 }
+
 function beginNodeEditing(node: FlowNode) {
   if (loading.value) return;
   editingNodeId.value = node.id;
   activeNodeId.value = node.id;
   nextTick(() => nodeEditors.get(node.id)?.focus({ preventScroll: true }));
 }
+
 function finishNodeEditing() { editingNodeId.value = ''; }
+
 const activeNode = computed(() => nodes.value.find(n => n.id === activeNodeId.value));
 const selectedNodeIds = ref<string[]>([]);
 const aiTargetNode = computed(() => nodes.value.find(n => n.id === aiTargetNodeId.value));
 const canApplyAiContent = computed(() => !!aiTargetNode.value?.pending_ai && aiTargetNode.value.pending_ai.source_model !== 'local-preview');
+
+// ==================== 新手引导（Onboarding）状态与联动 ====================
+const {
+  isTourOpen,
+  currentStepIndex,
+  totalSteps,
+  currentStep,
+  checkAndStartWorkspaceTour,
+  startTourManually,
+  nextStep,
+  prevStep,
+  finishTour,
+} = useOnboarding();
+
+function handleTourNext() {
+  nextStep((nextStepId) => {
+    if (nextStepId === 'step-video-review') {
+      isAgentDrawerOpen.value = true;
+      agentTab.value = 'video';
+    }
+  });
+}
+
+function handleOrbClickInTour() {
+  toggleAgentDrawer();
+  if (isTourOpen.value && currentStep.value?.id === 'step-agent-orb') {
+    isAgentDrawerOpen.value = true;
+    agentTab.value = 'video';
+    nextStep();
+  }
+}
+
+function handleLoadSampleProject() {
+  const sample = buildSampleProjectGraph(newId);
+  nodes.value = sample.nodes;
+  connections.value = sample.connections;
+  pan.value.x = 80;
+  pan.value.y = 60;
+  zoom.value = 0.95;
+  activeNodeId.value = sample.nodes[2].id;
+  selectedNodeIds.value = [sample.nodes[2].id];
+  canvas.value.video_duration_seconds = 15;
+  canvas.value.video_resolution = '720p';
+  notice.value = '已为您加载「非遗竹编出海」示例节点与连线，可直接体验 AI 协作与视频审理！';
+}
+
+// ==================== 三级节点选择机制（单击关联连线节点 / 双击单选 / Shift精准加选） ====================
+const isManualPreciseSelect = ref(false);
+
+function expandConnectedNodeIds(seedIds: string[]): string[] {
+  const validNodeIds = new Set(nodes.value.map(n => n.id));
+  const seeds = seedIds.filter(id => validNodeIds.has(id));
+  if (seeds.length === 0) return [];
+
+  const result = new Set<string>(seeds);
+  for (const conn of connections.value) {
+    if (seeds.includes(conn.from) && validNodeIds.has(conn.to)) {
+      result.add(conn.to);
+    } else if (seeds.includes(conn.to) && validNodeIds.has(conn.from)) {
+      result.add(conn.from);
+    }
+  }
+  return Array.from(result);
+}
+
+// ==================== 3D 视角节点状态与逻辑 ====================
+const perspectiveModal = reactive({
+  open: false,
+  nodeId: '',
+  saving: false,
+});
+
+const editingPerspectiveNode = computed<FlowNode | null>(() =>
+  nodes.value.find((n) => n.id === perspectiveModal.nodeId && n.type === 'perspective') || null
+);
+
+function openPerspectiveEditor(node: FlowNode) {
+  perspectiveModal.nodeId = node.id;
+  perspectiveModal.open = true;
+}
+
+async function uploadPerspectiveDataUrl(
+  convId: string,
+  dataUrl: string,
+  filename: string
+): Promise<{ id?: string; url?: string } | null> {
+  try {
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('3D 截图解码失败'));
+      img.src = dataUrl;
+    });
+
+    const minLongEdge = 1280;
+    const srcW = img.naturalWidth || 1280;
+    const srcH = img.naturalHeight || 720;
+    const scale = Math.max(1, minLongEdge / Math.max(srcW, srcH));
+    const targetW = Math.round(srcW * scale);
+    const targetH = Math.round(srcH * scale);
+
+    const offscreen = document.createElement('canvas');
+    offscreen.width = targetW;
+    offscreen.height = targetH;
+    const ctx = offscreen.getContext('2d', { alpha: false });
+    if (ctx) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+    }
+
+    const blob = await new Promise<Blob | null>(resolve =>
+      offscreen.toBlob(b => resolve(b), 'image/jpeg', 0.95)
+    );
+    if (!blob) return null;
+
+    const jpgName = filename.replace(/\.png$/i, '.jpg');
+    const file = new File([blob], jpgName, { type: 'image/jpeg' });
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('conversation_id', convId);
+
+    const asset = await request.post<
+      unknown,
+      { id: string; content_url?: string }
+    >('/image-reference-uploads', formData, {
+      headers: { 'Content-Type': undefined },
+    });
+
+    return {
+      id: asset.id,
+      url:
+        asset.content_url ||
+        (asset.id ? `/api/v1/assets/${asset.id}/content` : undefined),
+    };
+  } catch {
+    notice.value = '3D 视口截图上传失败，可点击重进弹窗再次确认';
+    return null;
+  }
+}
+
+async function handleConfirmPerspective(payload: {
+  startDataUrl: string;
+  endDataUrl: string | null;
+  description: string;
+  sceneData: PerspectiveSceneData;
+}) {
+  const targetNode =
+    editingPerspectiveNode.value ||
+    [...nodes.value].reverse().find((n) => n.type === 'perspective') ||
+    null;
+
+  perspectiveModal.open = false;
+  perspectiveModal.saving = false;
+
+  if (!targetNode) return;
+
+  targetNode.url = payload.startDataUrl;
+  targetNode.content = payload.description;
+  targetNode.perspective_data = {
+    ...payload.sceneData,
+    endFrameUrl: payload.endDataUrl,
+  };
+
+  activeNodeId.value = targetNode.id;
+  selectedNodeIds.value = [targetNode.id];
+  notice.value = '已更新 3D 视角构图与 6 维空间运镜描述';
+
+  const convId = currentConvId.value;
+  if (convId) {
+    uploadPerspectiveDataUrl(convId, payload.startDataUrl, `perspective_start_${Date.now()}.png`)
+      .then((uploadedStart) => {
+        if (uploadedStart?.url) {
+          targetNode.url = uploadedStart.url;
+          if (uploadedStart.id) targetNode.asset_id = uploadedStart.id;
+        }
+      })
+      .catch(() => { });
+
+// handleConfirmPerspective 中上传终点图时，同时保存 endFrameAssetId
+if (payload.endDataUrl) {
+  uploadPerspectiveDataUrl(convId, payload.endDataUrl, `perspective_end_${Date.now()}.jpg`)
+    .then((uploadedEnd) => {
+      if (uploadedEnd?.url && targetNode.perspective_data) {
+        targetNode.perspective_data.endFrameUrl = uploadedEnd.url;
+        if (uploadedEnd.id) {
+          (targetNode.perspective_data as any).endFrameAssetId = uploadedEnd.id;
+        }
+      }
+    })
+    .catch(() => {});
+}
+  }
+}
+
+function openImageGenFromPerspective(node: FlowNode, slot: 'start' | 'end' = 'start') {
+  isManualPreciseSelect.value = false;
+  activeNodeId.value = node.id;
+  const linkedIds = expandConnectedNodeIds([node.id]);
+  selectedNodeIds.value = linkedIds;
+  referencedNodeIds.value = linkedIds;
+
+  const pData = node.perspective_data;
+  if (slot === 'end' && pData?.endFrameUrl?.startsWith('data:') && !pData?.endFrameAssetId && currentConvId.value) {
+    void uploadPerspectiveDataUrl(
+      currentConvId.value,
+      pData.endFrameUrl,
+      `perspective_end_${Date.now()}.jpg`
+    ).then(uploaded => {
+      if (uploaded?.url && node.perspective_data) node.perspective_data.endFrameUrl = uploaded.url;
+      if (uploaded?.id && node.perspective_data) node.perspective_data.endFrameAssetId = uploaded.id;
+    });
+  } else if (slot === 'start' && !node.asset_id && node.url?.startsWith('data:') && currentConvId.value) {
+    void uploadPerspectiveDataUrl(
+      currentConvId.value,
+      node.url,
+      `perspective_start_${Date.now()}.png`
+    ).then(uploaded => {
+      if (uploaded?.url) node.url = uploaded.url;
+      if (uploaded?.id) node.asset_id = uploaded.id;
+    });
+  }
+
+  openImageGeneration(node, slot);
+  const ready = slot === 'end' ? !!pData?.endFrameAssetId : !!node.asset_id;
+  const slotName = slot === 'end' ? '尾帧' : '首帧';
+  notice.value = ready
+    ? `已将 3D ${slotName}构图与纯静态${slotName}描述载入生图面板！`
+    : `正在同步 3D ${slotName}截图至云端，完成后将自动挂载为参考图…`;
+}
+
+const connectedSelectionIds = computed(() => {
+  const baseSelection = [...new Set([...selectedNodeIds.value, activeNodeId.value].filter(Boolean))];
+  if (!baseSelection.length) return [];
+  if (isManualPreciseSelect.value) {
+    const validNodeIds = new Set(nodes.value.map(n => n.id));
+    return baseSelection.filter(id => validNodeIds.has(id));
+  }
+  return expandConnectedNodeIds(baseSelection);
+});
+
 const videoSourceIds = computed(() => {
-  const selection = [...new Set([...selectedNodeIds.value, activeNodeId.value].filter(Boolean))]
-    .filter(id => nodes.value.some(n => n.id === id));
-  if (selection.length) return selection;
-  if (aiTargetNode.value) return [aiTargetNode.value.id];
+  if (connectedSelectionIds.value.length) return connectedSelectionIds.value;
+  if (aiTargetNode.value) {
+    return isManualPreciseSelect.value
+      ? [aiTargetNode.value.id]
+      : expandConnectedNodeIds([aiTargetNode.value.id]);
+  }
   return canvas.value.generation_source_ids.filter(id => nodes.value.some(n => n.id === id));
 });
-const videoSourceNodes = computed(() => nodes.value.filter(n => videoSourceIds.value.includes(n.id)));
-const videoImageNodes = computed(() => generationSources(canvas.value, videoSourceIds.value).filter(n => n.type === 'image' && n.asset_id));
+
+const videoSourceNodes = computed(() => {
+  const idOrder = videoSourceIds.value;
+  return idOrder
+    .map(id => nodes.value.find(n => n.id === id))
+    .filter((n): n is FlowNode => !!n);
+});
+
+const videoImageNodes = computed(() =>
+  generationSources(canvas.value, videoSourceIds.value).filter(
+    n => n.type === 'image' && n.asset_id
+  )
+);
+
 const videoDurationInput = computed({
   get: () => canvas.value.video_duration_seconds ?? '',
   set: (value: string | number) => { canvas.value.video_duration_seconds = value === '' ? null : Number(value); },
 });
-const videoDurationOptions = computed(() => videoDurationChoices(selectedGenerationTarget.value));
-const videoResolutionOptions = computed(() => {
-  const resolutions = selectedGenerationTarget.value?.profile?.resolutions;
-  return resolutions?.length ? resolutions.filter(value => ['480p', '720p', '1080p'].includes(value)) : ['480p', '720p', '1080p'];
-});
+
+function adjustVideoDuration(delta: number) {
+  const { min, max } = videoDurationBounds.value;
+  const value = Number(videoDurationInput.value);
+  videoDurationInput.value = videoDurationInput.value === '' || !Number.isFinite(value)
+    ? min
+    : Math.max(min, Math.min(max, delta > 0 ? Math.floor(value) + 1 : Math.ceil(value) - 1));
+}
+
+const videoDurationBounds = computed(() => videoDurationBoundsOf(selectedGenerationTarget.value));
+const videoResolutionOptions = computed(() => videoResolutionChoices(selectedGenerationTarget.value));
+
 const videoModeHelp = computed(() => {
   const adaptive = selectedGenerationTarget.value?.profile?.image_constraints;
   return ({
@@ -676,12 +1422,13 @@ const videoModeHelp = computed(() => {
     first_last_frame_to_video: '指定起始和结束画面。' + (selectedGenerationTarget.value?.profile?.allows_identical_frames ? '可以使用同一张图片作为首尾帧。' : ''),
   }[canvas.value.video_mode] || '请选择生成模式。');
 });
+
 const videoSettingsReason = computed(() => videoSettingsBlockReason(canvas.value, selectedGenerationTarget.value));
 const videoSelectionReady = computed(() => generationReady.value && !!project.value
   && generationMatches(canvas.value, project.value.current_spec_version, videoSourceIds.value, selectedGenerationTarget.value?.fingerprint));
 const videoReviewFresh = computed(() => !!project.value && !!selectedGenerationTarget.value && !targetLoading.value
   && generationContextMatches(canvas.value, project.value.current_spec_version, videoSourceIds.value, selectedGenerationTarget.value.fingerprint));
-  // 判断当前是否有正在进行中的视频生成任务
+
 const isJobRunning = computed(() =>
   !!activeJob.value && !['succeeded', 'failed', 'cancelled'].includes(activeJob.value.status)
 );
@@ -704,6 +1451,7 @@ const generationModeLabel = computed(() => ({
   first_last_frame_to_video: '首帧与尾帧生成',
   reference_image_to_video: '多张图片作为参考素材',
 }[project.value?.current_spec.mode || 'text_to_video'] || project.value?.current_spec.mode));
+
 const isSelecting = ref(false);
 const isPanning = ref(false);
 const startPan = reactive({ x: 0, y: 0 });
@@ -714,20 +1462,46 @@ const connectingSource = ref<FlowNode | null>(null);
 const tempMousePos = reactive({ x: 0, y: 0 });
 let draggingNode: FlowNode | null = null;
 const isDraggingOverAgent = ref(false);
-const deletedNode = ref<{ node: FlowNode; connections: FlowConnection[] } | null>(null);
-const vAutofocus = { mounted: (element: HTMLInputElement) => { element.focus({ preventScroll: true }); element.select(); } };
+const deletedNode = ref<{ nodes: FlowNode[]; connections: FlowConnection[] } | null>(null);
+
+const vAutofocus = {
+  mounted: (element: HTMLInputElement) => {
+    element.focus({ preventScroll: true });
+    element.select();
+  }
+};
 
 const referencedNodes = computed(() => {
-  const ids = referencedNodeIds.value.length ? referencedNodeIds.value : [...selectedNodeIds.value, activeNodeId.value];
-  return nodes.value.filter(n => ids.includes(n.id));
+  const baseIds = referencedNodeIds.value.length
+    ? (isManualPreciseSelect.value ? referencedNodeIds.value : expandConnectedNodeIds(referencedNodeIds.value))
+    : connectedSelectionIds.value;
+
+  const ids = collaborationReferenceIds(
+    nodes.value,
+    baseIds,
+    connectedSelectionIds.value,
+    aiTargetNodeId.value
+  );
+  const finalIds = [...new Set([...baseIds, ...ids])];
+  return finalIds
+    .map(id => nodes.value.find(n => n.id === id))
+    .filter((n): n is FlowNode => !!n);
 });
-function clearReferencedNodes() { referencedNodeIds.value = []; selectedNodeIds.value = []; activeNodeId.value = ''; }
+
+function clearReferencedNodes() {
+  referencedNodeIds.value = [];
+  selectedNodeIds.value = [];
+  activeNodeId.value = '';
+  isManualPreciseSelect.value = false;
+}
+
 function handleNodeDragStart(e: DragEvent, node: FlowNode) {
   draggingNode = null;
   const ids = selectedNodeIds.value.includes(node.id) ? selectedNodeIds.value : [node.id];
   e.dataTransfer?.setData('application/json', JSON.stringify(ids));
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
 }
+
 function handleAgentDragOver(_e: DragEvent) { isDraggingOverAgent.value = true; }
 function handleAgentDragLeave() { isDraggingOverAgent.value = false; }
 function handleAgentDrop(e: DragEvent) {
@@ -735,10 +1509,12 @@ function handleAgentDrop(e: DragEvent) {
   try {
     const ids = JSON.parse(e.dataTransfer?.getData('application/json') || '[]');
     if (!Array.isArray(ids)) return;
+    isManualPreciseSelect.value = true;
     referencedNodeIds.value = ids.filter(id => nodes.value.some(node => node.id === id));
     isAgentDrawerOpen.value = true;
   } catch { notice.value = '无法识别参考节点，请重新拖入'; }
 }
+
 function canvasPoint(e: { clientX: number; clientY: number }) {
   const rect = viewportRef.value?.getBoundingClientRect();
   return {
@@ -746,75 +1522,192 @@ function canvasPoint(e: { clientX: number; clientY: number }) {
     y: (e.clientY - (rect?.top || 0) - pan.value.y) / zoom.value
   };
 }
+
 watch(currentConvId, () => {
   editingNodeId.value = '';
+  renamingNodeId.value = '';
+  renamingNodeTitle.value = '';
   activeNodeId.value = ''; selectedNodeIds.value = []; connectingSource.value = null;
+  isManualPreciseSelect.value = false;
   contextMenu.visible = false; deletedNode.value = null; handleCanvasMouseUp();
 });
 watch(() => messages.value.length, scrollToBottom);
 watch(() => aiTargetNode.value?.pending_ai?.message_id, scrollToBottom);
 watch(agentTab, tab => { if (tab === 'chat') scrollToBottom(); });
 
-// ==================== 3. 国际传播文化配置 ====================
+// ==================== 3. 国际传播文化配置（已对齐 /api/v1/cultural-guidances） ====================
 const showGuideModal = ref(false);
-const selectedCountryCode = ref('US');
-const countryList = [
-  { code: 'US', name: '美国', flag: '🇺🇸' },
-  { code: 'FR', name: '法国', flag: '🇫🇷' },
-  { code: 'JP', name: '日本', flag: '🇯🇵' },
-  { code: 'IN', name: '印度', flag: '🇮🇳' },
-  { code: 'DE', name: '德国', flag: '🇩🇪' },
-  { code: 'GB', name: '英国', flag: '🇬🇧' },
+
+const isFirstTimeOnboarding = computed(() => {
+  void isTourOpen.value;
+  try {
+    return !localStorage.getItem(`hw_onboarding_v1_${accountId.value || 'guest'}`);
+  } catch {
+    return false;
+  }
+});
+
+function skipAllOnboardingFromGuide() {
+  finishTour(accountId.value);
+  closeGuideModal();
+}
+
+watch(
+  () => [currentConvId.value, loading.value, showGuideModal.value] as const,
+  ([convId, isLoading, guideOpen]) => {
+    if (convId && !isLoading && !guideOpen) {
+      setTimeout(() => checkAndStartWorkspaceTour(accountId.value), 350);
+    }
+  }
+);
+
+const countryList = ref<CulturalGuidanceItem[]>([]);
+const selectedCountryCodes = ref<string[]>([]);
+const isLoadingCountries = ref(false);
+const countriesLoadError = ref('');
+
+async function fetchCountryNegativePrompts() {
+  isLoadingCountries.value = true;
+  countriesLoadError.value = '';
+  try {
+    const items = await listCulturalGuidances();
+    countryList.value = items.filter((item) => item.is_enabled);
+  } catch (err: any) {
+    countriesLoadError.value = err?.message || '加载国家负面提示词失败，请检查后端服务状态';
+    console.error('fetchCountryNegativePrompts error:', err);
+  } finally {
+    isLoadingCountries.value = false;
+  }
+}
+
+async function handleCreateCountryGuidance(payload: CreateCulturalGuidancePayload) {
+  const created = await createCulturalGuidance(payload);
+  await fetchCountryNegativePrompts();
+  return created;
+}
+
+async function handleUpdateCountryGuidance(code: string, payload: UpdateCulturalGuidancePayload) {
+  const updated = await updateCulturalGuidance(code, payload);
+  await fetchCountryNegativePrompts();
+  return updated;
+}
+
+defineExpose({
+  fetchCountryNegativePrompts,
+  createCountryGuidance: handleCreateCountryGuidance,
+  updateCountryGuidance: handleUpdateCountryGuidance,
+});
+
+function toggleCountry(code: string) {
+  const idx = selectedCountryCodes.value.indexOf(code);
+  if (idx > -1) {
+    selectedCountryCodes.value.splice(idx, 1);
+  } else {
+    selectedCountryCodes.value.push(code);
+  }
+}
+
+const selectedCountries = computed(() =>
+  countryList.value.filter((c) => selectedCountryCodes.value.includes(c.code))
+);
+
+// 全局基础负向词常量
+const GLOBAL_BASE_NEGATIVE_PROMPTS = [
+  '伪造新闻台标',
+  '虚假新闻水印',
+  '虚假采访拼接',
+  '乱码文字',
+  '字幕遮挡',
+  '不可读小字',
+  '主体裁切',
 ];
 
-const countryGuideMap: Record<string, {
-  name: string; lang: string; aesthetic: string; narrative: string; taboo: string; promptText: string;
-}> = {
-  US: {
-    name: '美国', lang: '英语 (en-US)',
-    aesthetic: '偏好高对比度动态视觉、明快紧凑的运镜剪辑与强烈的视觉奇观冲击；喜欢自然抓人眼球的开门见山式镜头。',
-    narrative: '侧重个人英雄主义、个体真实经历与温情日常叙事，避免空洞说教，强调平等交流与自然共鸣。',
-    taboo: '注意避免任何形式的刻板印象、种族敏感符号或过度主旋律视角的宏大叙事灌输。',
-    promptText: '【国际传播受众：美国】请采用写实电影画质、高动态光影与明快节奏推进。注重以生动微观的个体视角展开，弱化宏大概念，重点强调真实烟火气与情感共鸣。'
-  },
-  FR: {
-    name: '法国', lang: '法语 / 英语 (fr-FR)',
-    aesthetic: '极为看重画面诗意、自然光影质感与艺术构图。偏好低饱和度、胶片颗粒感及留白的浪漫慢镜头。',
-    narrative: '偏爱思辨性与哲学深意，喜欢讲述人与自然、传统工艺或慢生活的意境美，崇尚原生态与个性化表达。',
-    taboo: '反感工业化流水线感过重或过于喧闹刺眼的塑料 CG 感；避免直接灌输式说理。',
-    promptText: '【国际传播受众：法国】请运用胶片质感、柔和自然光与富有诗意的长镜头推拉。镜头语言需具有艺术留白与慢生活审美，呈现兼具哲思与优雅的文化意境。'
-  },
-  JP: {
-    name: '日本', lang: '日语 (ja-JP)',
-    aesthetic: '追求“物哀”与细腻治愈审美。偏好清新微暖的色调、柔光运镜、对季节流转与细微声画动作（如水滴、风吹落叶）的捕捉。',
-    narrative: '长于以小见大，从生活细节、人情羁绊与匠人精神中展现文化底蕴，容易被纯粹专注、平和克制的情感打动。',
-    taboo: '避免夸张喧嚣的肢体冲突与生硬的情绪宣泄；慎用容易引发历史语境争议的图腾符号。',
-    promptText: '【国际传播受众：日本】请采用日系清新胶片色调与柔美漫射光，运镜平稳细腻。重点捕捉微观场景细节与人情温暖，营造内敛治愈的视听共情体验。'
-  },
-  IN: {
-    name: '印度', lang: '印地语 / 英语 (hi-IN / en-IN)',
-    aesthetic: '热爱浓郁明丽的高饱和色彩（暖黄、翠绿、朱红等），青睐富有韵律感、富丽堂皇且充满生命力的镜头动势。',
-    narrative: '极为看重家庭团聚、传统节日氛围与富有感染力的生活仪式感，偏向乐观向上、热烈欢快的叙事弧线。',
-    taboo: '避免冷色调或沉闷压抑的灰暗构图；注意规避宗教习俗与特定饮食层面的文化冒犯。',
-    promptText: '【国际传播受众：印度】请采用高饱和度暖色调与富丽光影，运镜富有节奏与活力。突出热烈欢快的节日氛围或家庭人际温情，展现充满蓬勃生命力的视听画面。'
-  },
-  DE: {
-    name: '德国', lang: '德语 / 英语 (de-DE)',
-    aesthetic: '崇尚极简主义与理性几何构图。偏爱冷峻清晰的工业秩序感、冷色系自然光线与一丝不苟的透视对称。',
-    narrative: '重视事实逻辑、精密工艺原理与生态可持续理念，对结构清晰、严谨真实的叙事接受度最高。',
-    taboo: '排斥虚假浮夸、逻辑前后矛盾或逻辑煽情的画面设计；注重规则与严谨度。',
-    promptText: '【国际传播受众：德国】请采用严谨的几何对称构图与低饱和冷色调电影光影。运镜克制平稳，强调画面主体的结构质感与逻辑严密性。'
-  },
-  GB: {
-    name: '英国', lang: '英式英语 (en-GB)',
-    aesthetic: '偏好古典优雅、阴雨朦胧的氛围光影（油画质感、历史厚重感、冷色调雾气感与复古色泽）。',
-    narrative: '青睐英式幽默、含蓄克制以及对历史文化遗产、古老街区与人与自然共生的细腻呈现。',
-    taboo: '避免用力过猛的浮躁炫技和过于直白露骨的情绪宣泄。',
-    promptText: '【国际传播受众：英国】请采用复古油画质感与阴雨冷雾电影氛围光。镜头缓慢深沉推进，展现兼具古典底蕴与内敛克制的人文故事。'
-  }
-};
+function mergeWithGlobalNegativePrompts(rawPrompts: string[]): string {
+  const countryTerms = rawPrompts
+    .flatMap((raw) => (raw || '').replace(/^负面提示词[：:]\s*/, '').split(/[,，、]/))
+    .map((s) => s.trim())
+    .filter(Boolean);
 
-const currentCountryGuide = computed(() => countryGuideMap[selectedCountryCode.value]);
+  if (!countryTerms.length) return '';
+
+  return Array.from(new Set([...countryTerms, ...GLOBAL_BASE_NEGATIVE_PROMPTS])).join(', ');
+}
+
+const combinedNegativePrompt = computed(() => {
+  if (!selectedCountries.value.length) return '';
+  return mergeWithGlobalNegativePrompts(
+    selectedCountries.value.map((c) => c.negative_prompt || '')
+  );
+});
+
+function applyGuidanceToNode() {
+  const rawPrompt = combinedNegativePrompt.value;
+  if (!rawPrompt) return;
+
+  const formattedPrompt = rawPrompt.startsWith('负面提示词：')
+    ? rawPrompt
+    : `负面提示词：${rawPrompt}`;
+
+  if (activeNode.value && activeNode.value.type === 'text') {
+    activeNode.value.title = '负面提示词';
+    activeNode.value.content = activeNode.value.content?.trim()
+      ? `${activeNode.value.content}\n${formattedPrompt}`
+      : formattedPrompt;
+  } else {
+    const targetTextNode =
+      nodes.value.find((n) => n.type === 'text' && n.title === '负面提示词') ||
+      nodes.value.find((n) => n.type === 'text' && !n.content?.trim());
+
+    if (targetTextNode) {
+      targetTextNode.title = '负面提示词';
+      targetTextNode.content = formattedPrompt;
+      activeNodeId.value = targetTextNode.id;
+    } else {
+      const newNodeId = newId();
+      nodes.value.push({
+        id: newNodeId,
+        type: 'text',
+        title: '负面提示词',
+        x: 180,
+        y: 220,
+        content: formattedPrompt,
+      });
+      activeNodeId.value = newNodeId;
+    }
+  }
+  notice.value = '已将合并后的负面提示词写入“负面提示词”节点';
+  closeGuideModal();
+}
+
+function openGuideModal() {
+  if (!countryList.value.length && !isLoadingCountries.value) {
+    void fetchCountryNegativePrompts();
+  }
+  showGuideModal.value = true;
+}
+
+function closeGuideModal() {
+  showGuideModal.value = false;
+}
+
+function checkAndOpenGuideForNewConv(convId: string) {
+  if (!convId) return;
+  const storageKey = `guide_shown_${convId}`;
+  if (!localStorage.getItem(storageKey)) {
+    localStorage.setItem(storageKey, '1');
+    selectedCountryCodes.value = [];
+    openGuideModal();
+  }
+}
+
+async function handleCreateNewConversation() {
+  await createNewConversation();
+  normalizeInitialNodeTitles();
+  if (currentConvId.value) {
+    checkAndOpenGuideForNewConv(currentConvId.value);
+  }
+}
+
 const activeConversation = computed(() => conversations.value.find(c => c.id === currentConvId.value));
 
 // ==================== 4. 看板卡片配色 ====================
@@ -848,7 +1741,15 @@ async function handleDeleteConversation(id: string) {
   if (confirm('确定删除这个创作项目吗？')) await workspace.deleteConversation(id);
 }
 
-// 记录当前正在按下的方向键集合
+watch(
+  () => conversations.value.map(conv => conv.id).join(','),
+  ids => {
+    if (!ids) return;
+    void prefetchAllFolders();
+  },
+  { immediate: true },
+);
+
 const pressedArrowKeys = new Set<string>();
 let keyPanRafId: number | null = null;
 
@@ -863,16 +1764,12 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
-// 每一帧执行的画布平滑位移（无停顿、零延迟）
 function updateKeyPanLoop() {
   if (!currentConvId.value || loading.value || pressedArrowKeys.size === 0) {
     keyPanRafId = null;
     return;
   }
-
-  // 每帧移动像素速度（60Hz下约每秒840px，可根据手感调大或调小，例如 12 ~ 18）
   const speed = 14;
-
   if (pressedArrowKeys.has('ArrowLeft')) pan.value.x += speed;
   if (pressedArrowKeys.has('ArrowRight')) pan.value.x -= speed;
   if (pressedArrowKeys.has('ArrowUp')) pan.value.y += speed;
@@ -882,6 +1779,7 @@ function updateKeyPanLoop() {
 }
 
 function stopKeyPan() {
+  isSpacePressed.value = false;
   pressedArrowKeys.clear();
   if (keyPanRafId !== null) {
     cancelAnimationFrame(keyPanRafId);
@@ -903,12 +1801,26 @@ function handleKeydown(event: KeyboardEvent) {
   }
 
   if (!currentConvId.value || loading.value) return;
-  if (isEditableTarget(event.target)) return;
+  if (isEditableTarget(event.target) || editingNodeId.value || renamingNodeId.value || renamingConvId.value) return;
+
+  if (event.code === 'Space' && !isSpacePressed.value) {
+    event.preventDefault();
+    isSpacePressed.value = true;
+    return;
+  }
+
+  if (event.key === 'Delete') {
+    const idsToDelete = [...new Set([...selectedNodeIds.value, activeNodeId.value].filter(Boolean))];
+    if (idsToDelete.length > 0) {
+      event.preventDefault();
+      deleteSelectedNodes(idsToDelete);
+    }
+    return;
+  }
 
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
     event.preventDefault();
     pressedArrowKeys.add(event.key);
-    // 按下瞬间立即启动帧循环，彻底消除系统长按停顿
     if (keyPanRafId === null) {
       keyPanRafId = requestAnimationFrame(updateKeyPanLoop);
     }
@@ -916,6 +1828,10 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 function handleKeyup(event: KeyboardEvent) {
+  if (event.code === 'Space') {
+    isSpacePressed.value = false;
+    isPanning.value = false;
+  }
   if (pressedArrowKeys.has(event.key)) {
     pressedArrowKeys.delete(event.key);
     if (pressedArrowKeys.size === 0 && keyPanRafId !== null) {
@@ -925,12 +1841,28 @@ function handleKeyup(event: KeyboardEvent) {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   window.addEventListener('mousemove', handleCanvasMouseMove);
   window.addEventListener('mouseup', handleCanvasMouseUp);
   window.addEventListener('keydown', handleKeydown);
   window.addEventListener('keyup', handleKeyup);
-  window.addEventListener('blur', stopKeyPan); // 切换窗口失焦时自动停止移动
+  window.addEventListener('blur', stopKeyPan);
+
+  void fetchCountryNegativePrompts();
+
+  const deepLinkConvId =
+    (route.query.conv_id as string) || (route.query.conversation as string);
+  if (route.query.conv_id && deepLinkConvId) {
+    await router.replace({ path: '/workspace', query: { conversation: deepLinkConvId } });
+  }
+  if (!deepLinkConvId && !currentConvId.value) {
+    if (conversations.value.length > 0) {
+      await switchConversation(conversations.value[0].id);
+      normalizeInitialNodeTitles();
+    } else {
+      await handleCreateNewConversation();
+    }
+  }
 });
 
 onBeforeUnmount(() => {
@@ -941,9 +1873,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('blur', stopKeyPan);
   stopKeyPan();
 });
+
 // ==================== 5. 画布拖拽、缩放与连线交互 ====================
-// 点击端口：首次点击作为起点拉线，再次点击目标端口完成连接
-// 3. 点击加号端点拉线
 function handlePortClick(node: FlowNode, portType: 'in' | 'out') {
   if (!connectingSource.value) {
     if (portType !== 'out') return;
@@ -975,20 +1906,15 @@ function handlePortClick(node: FlowNode, portType: 'in' | 'out') {
   connectingSource.value = null;
 }
 
-// 画布鼠标移动：更新跟随鼠标的临时线末端坐标
 function handleCanvasMouseMove(e: MouseEvent) {
   if (isPanning.value) {
     pan.value.x = e.clientX - startPan.x;
     pan.value.y = e.clientY - startPan.y;
   } else if (draggingNode) {
-    // 计算当前鼠标在画布里的坐标
     const { x: currentCanvasX, y: currentCanvasY } = canvasPoint(e);
-
-    // 计算鼠标平移的相对差值
     const deltaX = currentCanvasX - mouseStartCanvasPos.x;
     const deltaY = currentCanvasY - mouseStartCanvasPos.y;
 
-    // 所有选中的节点同时平移相同距离
     const allSelectedIds = new Set([...selectedNodeIds.value, activeNodeId.value].filter(Boolean));
     nodes.value.forEach(n => {
       if (allSelectedIds.has(n.id) && dragStartNodePos[n.id]) {
@@ -1011,10 +1937,11 @@ function handleCanvasMouseMove(e: MouseEvent) {
     selectionBox.w = boxW;
     selectionBox.h = boxH;
 
+    isManualPreciseSelect.value = true;
     selectedNodeIds.value = nodes.value
       .filter(node => {
-        const nodeW = 248;
-        const nodeH = node.type === 'image' ? 280 : node.type === 'text' ? 300 : 240;
+        const nodeW = node.type === 'perspective' ? 380 : 248;
+        const nodeH = node.type === 'perspective' ? 400 : node.type === 'image' ? 280 : node.type === 'text' ? 300 : 240;
         return (
           boxX < node.x + nodeW &&
           boxX + boxW > node.x &&
@@ -1026,7 +1953,6 @@ function handleCanvasMouseMove(e: MouseEvent) {
   }
 }
 
-// 画布空白处按下：取消选中；若拉线中则随时取消；若 Agent 面板打开则自动收回
 function handleCanvasMouseDown(e: MouseEvent) {
   if (loading.value || (e.target as HTMLElement).closest('button,input,textarea,select,.floating-top-left,.floating-left-bar,.floating-bottom-right')) return;
   if (contextMenu.visible) {
@@ -1034,23 +1960,20 @@ function handleCanvasMouseDown(e: MouseEvent) {
     return;
   }
 
-  // 移除或注释掉此处的关闭逻辑：
-  // if (isAgentDrawerOpen.value) {
-  //   isAgentDrawerOpen.value = false;
-  // }
-
-  // 点击空白处取消节点高亮单选和多选
-  activeNodeId.value = '';
-  selectedNodeIds.value = [];
-
-  // 若正处于拉线状态，点击空白处取消连线
   if (connectingSource.value) {
     connectingSource.value = null;
     return;
   }
 
-  // 左键(button === 0)点击空白处：开启矩形拉框多选
-  if (e.button === 0) {
+  const wantBoxSelect =
+    e.button === 0 &&
+    !isSpacePressed.value &&
+    (canvasInteractionMode.value === 'select' || e.shiftKey || e.ctrlKey || e.metaKey);
+
+  if (wantBoxSelect) {
+    activeNodeId.value = '';
+    selectedNodeIds.value = [];
+    isManualPreciseSelect.value = true;
     isSelecting.value = true;
     const { x: canvasMouseX, y: canvasMouseY } = canvasPoint(e);
 
@@ -1062,14 +1985,21 @@ function handleCanvasMouseDown(e: MouseEvent) {
     selectionBox.w = 0;
     selectionBox.h = 0;
     selectionBox.visible = true;
-  } else if (e.button === 1) {
-    // 鼠标中键平移画布
+    return;
+  }
+
+  if (e.button === 0 || e.button === 1) {
+    if (e.button === 0 && !isSpacePressed.value) {
+      activeNodeId.value = '';
+      selectedNodeIds.value = [];
+      isManualPreciseSelect.value = false;
+    }
     isPanning.value = true;
     startPan.x = e.clientX - pan.value.x;
     startPan.y = e.clientY - pan.value.y;
   }
 }
-// 4. 修改 handleCanvasMouseUp：结束框选
+
 function handleCanvasMouseUp() {
   isPanning.value = false;
   draggingNode = null;
@@ -1077,14 +2007,34 @@ function handleCanvasMouseUp() {
   selectionBox.visible = false;
 }
 
-
 function handleCanvasZoom(e: WheelEvent) {
-  if ((e.target as HTMLElement).closest('textarea,input,select,video,.agent-flyout-drawer')) return;
+  if ((e.target as HTMLElement).closest('.agent-flyout-drawer')) {
+    if (e.ctrlKey || e.metaKey) e.preventDefault();
+    return;
+  }
+
   e.preventDefault();
-  const point = canvasPoint(e);
-  const next = Math.min(Math.max(zoom.value * (e.deltaY < 0 ? 1.08 : 0.92), 0.4), 2.2);
-  pan.value.x += point.x * (zoom.value - next); pan.value.y += point.y * (zoom.value - next); zoom.value = next;
+  e.stopPropagation();
+
+  const rawDelta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  if (rawDelta === 0) return;
+
+  const currentZoom = Number(zoom.value) || 1;
+  const currentPanX = Number(pan.value.x) || 0;
+  const currentPanY = Number(pan.value.y) || 0;
+
+  const rect = viewportRef.value?.getBoundingClientRect();
+  const pointX = (e.clientX - (rect?.left || 0) - currentPanX) / currentZoom;
+  const pointY = (e.clientY - (rect?.top || 0) - currentPanY) / currentZoom;
+
+  const factor = rawDelta < 0 ? 1.1 : 0.9;
+  const nextZoom = Math.min(Math.max(currentZoom * factor, 0.4), 2.2);
+
+  pan.value.x = currentPanX + pointX * (currentZoom - nextZoom);
+  pan.value.y = currentPanY + pointY * (currentZoom - nextZoom);
+  zoom.value = nextZoom;
 }
+
 function openContextMenu(e: MouseEvent) {
   if ((e.target as HTMLElement).closest('textarea,input,video,.agent-flyout-drawer')) return;
   e.preventDefault();
@@ -1092,24 +2042,27 @@ function openContextMenu(e: MouseEvent) {
   const point = canvasPoint(e);
   contextMenu.visible = true;
   contextMenu.x = Math.min(e.clientX - (rect?.left || 0), Math.max(0, (rect?.width || 800) - 230));
-  contextMenu.y = Math.min(e.clientY - (rect?.top || 0), Math.max(0, (rect?.height || 600) - 180));
+  contextMenu.y = Math.min(e.clientY - (rect?.top || 0), Math.max(0, (rect?.height || 600) - 220));
   contextMenu.canvasX = point.x; contextMenu.canvasY = point.y;
 }
-function addNode(type: 'text' | 'image') {
-  contextMenu.canvasX = 160 + nodes.value.length * 35; contextMenu.canvasY = 160 + nodes.value.length * 35;
+
+function addNode(type: 'text' | 'image' | 'perspective') {
+  contextMenu.canvasX = 160 + nodes.value.length * 35;
+  contextMenu.canvasY = 160 + nodes.value.length * 35;
   createNodeFromContext(type);
 }
 
-function createNodeFromContext(type: 'text' | 'image') {
+function createNodeFromContext(type: 'text' | 'image' | 'perspective') {
   const id = newId();
   const newNode: FlowNode = {
     id,
     type,
-    title: type === 'text' ? '文本节点' : '图片节点',
+    title: getNextNodeTitle(type),
     x: contextMenu.canvasX,
     y: contextMenu.canvasY,
-    content: type === 'text' ? '' : undefined,
-    url: type === 'image' ? '' : undefined
+    content: type === 'text' || type === 'perspective' ? '' : undefined,
+    url: type === 'image' || type === 'perspective' ? '' : undefined,
+    perspective_data: type === 'perspective' ? null : undefined,
   };
   nodes.value.push(newNode);
   activeNodeId.value = id;
@@ -1117,41 +2070,119 @@ function createNodeFromContext(type: 'text' | 'image') {
 }
 
 function deleteNode(id: string) {
-  const node = nodes.value.find(n => n.id === id);
-  if (!node) return;
-  const removed = connections.value.filter(c => c.from === id || c.to === id);
-  deletedNode.value = { node: JSON.parse(JSON.stringify(node)), connections: removed };
-  if (node.job_id) canvas.value.dismissed_job_ids.push(node.job_id);
-  nodes.value = nodes.value.filter(n => n.id !== id);
-  connections.value = connections.value.filter(c => c.from !== id && c.to !== id);
-  referencedNodeIds.value = referencedNodeIds.value.filter(value => value !== id);
-  selectedNodeIds.value = selectedNodeIds.value.filter(value => value !== id);
-  if (activeNodeId.value === id) activeNodeId.value = '';
-  if (aiTargetNodeId.value === id) aiTargetNodeId.value = '';
-  if (connectingSource.value?.id === id) connectingSource.value = null;
-  notice.value = '小框已删除，可以撤销。';
+  deleteSelectedNodes([id]);
 }
+
+function deleteSelectedNodes(ids: string[]) {
+  const targetIds = new Set(ids);
+  const targetNodes = nodes.value.filter(n => targetIds.has(n.id));
+  if (!targetNodes.length) return;
+
+  const removedConnections = connections.value.filter(
+    c => targetIds.has(c.from) || targetIds.has(c.to)
+  );
+
+  deletedNode.value = {
+    nodes: JSON.parse(JSON.stringify(targetNodes)),
+    connections: JSON.parse(JSON.stringify(removedConnections))
+  };
+
+  for (const node of targetNodes) {
+    if (node.job_id && !canvas.value.dismissed_job_ids.includes(node.job_id)) {
+      canvas.value.dismissed_job_ids.push(node.job_id);
+    }
+  }
+
+  nodes.value = nodes.value.filter(n => !targetIds.has(n.id));
+  connections.value = connections.value.filter(c => !targetIds.has(c.from) && !targetIds.has(c.to));
+  referencedNodeIds.value = referencedNodeIds.value.filter(id => !targetIds.has(id));
+  selectedNodeIds.value = selectedNodeIds.value.filter(id => !targetIds.has(id));
+
+  if (targetIds.has(activeNodeId.value)) activeNodeId.value = '';
+  if (targetIds.has(aiTargetNodeId.value)) aiTargetNodeId.value = '';
+  if (targetIds.has(editingNodeId.value)) editingNodeId.value = '';
+  if (connectingSource.value && targetIds.has(connectingSource.value.id)) {
+    connectingSource.value = null;
+  }
+
+  notice.value = targetNodes.length > 1
+    ? `已删除 ${targetNodes.length} 个小框，可以撤销。`
+    : '小框已删除，可以撤销。';
+}
+
 function undoDeleteNode() {
   const removed = deletedNode.value;
-  if (!removed || nodes.value.some(n => n.id === removed.node.id)) return;
-  nodes.value.push(removed.node);
-  connections.value.push(...removed.connections.filter(c => nodes.value.some(n => n.id === c.from) && nodes.value.some(n => n.id === c.to)));
-  if (removed.node.job_id) canvas.value.dismissed_job_ids = canvas.value.dismissed_job_ids.filter(id => id !== removed.node.job_id);
-  activeNodeId.value = removed.node.id; deletedNode.value = null; notice.value = '已恢复删除的小框。';
+  if (!removed || !removed.nodes.length) return;
+
+  const existingNodeIds = new Set(nodes.value.map(n => n.id));
+  const nodesToRestore = removed.nodes.filter(n => !existingNodeIds.has(n.id));
+  if (!nodesToRestore.length) return;
+
+  nodes.value.push(...nodesToRestore);
+
+  const restoredJobs = new Set(nodesToRestore.map(n => n.job_id).filter(Boolean));
+  if (restoredJobs.size > 0) {
+    canvas.value.dismissed_job_ids = canvas.value.dismissed_job_ids.filter(id => !restoredJobs.has(id));
+  }
+
+  const allNodeIds = new Set(nodes.value.map(n => n.id));
+  const existingConnIds = new Set(connections.value.map(c => c.id));
+  for (const conn of removed.connections) {
+    if (!existingConnIds.has(conn.id) && allNodeIds.has(conn.from) && allNodeIds.has(conn.to)) {
+      connections.value.push(conn);
+    }
+  }
+
+  selectedNodeIds.value = nodesToRestore.map(n => n.id);
+  activeNodeId.value = nodesToRestore[nodesToRestore.length - 1].id;
+  deletedNode.value = null;
+  notice.value = '已恢复删除的小框。';
 }
+
 function deleteConnection(id: string) { connections.value = connections.value.filter(c => c.id !== id); }
+
 function selectNode(node: FlowNode, event: MouseEvent) {
-  if (event.ctrlKey || event.metaKey || event.shiftKey) {
-    const selected = new Set([...selectedNodeIds.value, activeNodeId.value].filter(Boolean));
-    if (selected.has(node.id)) selected.delete(node.id); else selected.add(node.id);
+  if (event.shiftKey || event.ctrlKey || event.metaKey) {
+    const currentList = isManualPreciseSelect.value
+      ? [...new Set([...selectedNodeIds.value, activeNodeId.value].filter(Boolean))]
+      : [...new Set([activeNodeId.value, ...selectedNodeIds.value].filter(Boolean))];
+
+    isManualPreciseSelect.value = true;
+    const selected = new Set(currentList);
+
+    if (selected.has(node.id)) {
+      selected.delete(node.id);
+    } else {
+      selected.add(node.id);
+    }
+
     selectedNodeIds.value = [...selected];
     activeNodeId.value = selected.has(node.id) ? node.id : selectedNodeIds.value.at(-1) || '';
+    referencedNodeIds.value = [...selectedNodeIds.value];
     return;
   }
-  if (!selectedNodeIds.value.includes(node.id)) selectedNodeIds.value = [node.id];
+
+  isManualPreciseSelect.value = false;
+  selectedNodeIds.value = [node.id];
   activeNodeId.value = node.id;
+
+  if (node.type === 'text' && !isAgentResponding.value && !isConfirming.value) {
+    aiTargetNodeId.value = node.id;
+  }
+  referencedNodeIds.value = [];
 }
-// 记录拖拽开始时，所有选中节点的初始坐标
+
+function isolateSelectNode(node: FlowNode) {
+  isManualPreciseSelect.value = true;
+  selectedNodeIds.value = [node.id];
+  activeNodeId.value = node.id;
+  referencedNodeIds.value = [node.id];
+
+  if (node.type === 'text' && !isAgentResponding.value && !isConfirming.value) {
+    aiTargetNodeId.value = node.id;
+  }
+}
+
 let dragStartNodePos: Record<string, { x: number; y: number }> = {};
 let mouseStartCanvasPos = { x: 0, y: 0 };
 
@@ -1159,7 +2190,6 @@ function startDragNode(e: MouseEvent, node: FlowNode) {
   if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as HTMLElement).closest('button,textarea,input,label,video,[draggable="true"]')) return;
   draggingNode = node;
 
-  // 如果点击拖拽的节点不在已多选的列表里，则将当前节点设为唯一选中
   if (!selectedNodeIds.value.includes(node.id) && activeNodeId.value !== node.id) {
     activeNodeId.value = node.id;
     selectedNodeIds.value = [node.id];
@@ -1167,10 +2197,8 @@ function startDragNode(e: MouseEvent, node: FlowNode) {
     selectedNodeIds.value.push(node.id);
   }
 
-  // 记录按下时的画布实际坐标
   Object.assign(mouseStartCanvasPos, canvasPoint(e));
 
-  // 记录所有当前选中节点的初始位置，用于多选同步位移
   dragStartNodePos = {};
   const allSelectedIds = new Set([...selectedNodeIds.value, activeNodeId.value].filter(Boolean));
   nodes.value.forEach(n => {
@@ -1180,47 +2208,53 @@ function startDragNode(e: MouseEvent, node: FlowNode) {
   });
 }
 
-// 辅助函数：精准获取节点端口圆心的相对偏移坐标
 function getNodePortPos(node: FlowNode, type: 'in' | 'out') {
-  // 根据节点类型精准获取卡片高度的中点（图片卡片高约280px，文本卡片高约240px）
-  const cardHeight = node.type === 'image' ? 280 : node.type === 'text' ? 300 : 240;
+  const cardWidth = node.type === 'perspective' ? 380 : 248;
+  const cardHeight =
+    node.type === 'perspective'
+      ? 400
+      : node.type === 'image'
+        ? 280
+        : node.type === 'text'
+          ? 300
+          : 240;
   const centerY = node.y + cardHeight / 2;
 
   return {
-    // 左端点(In)：x 在节点左边界；右端点(Out)：x 在节点右边界(宽248px)
-    x: type === 'in' ? node.x : node.x + 248,
+    x: type === 'in' ? node.x : node.x + cardWidth,
     y: centerY
   };
 }
-// 1. 修正 SVG 路径拼接（各坐标参数之间必须有空格分隔）
+
 function calculateBezierPath(fromId: string, toId: string): string {
   const fromNode = nodes.value.find(n => n.id === fromId);
   const toNode = nodes.value.find(n => n.id === toId);
   if (!fromNode || !toNode) return '';
 
-  // 起点：源节点右侧加号中心 (Out)
   const p1 = getNodePortPos(fromNode, 'out');
-  // 终点：目标节点左侧加号中心 (In)
   const p2 = getNodePortPos(toNode, 'in');
 
   const dx = Math.max(Math.abs(p2.x - p1.x) * 0.5, 60);
   return `M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${p2.x - dx} ${p2.y}, ${p2.x} ${p2.y}`;
 }
 
-// 2. 临时跟随鼠标的虚线：起点也严格对准加号中心
 function calculateTempBezier(fromNode: FlowNode, mouse: { x: number; y: number }): string {
   const p1 = getNodePortPos(fromNode, 'out');
   const dx = Math.max(Math.abs(mouse.x - p1.x) * 0.5, 40);
   return `M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${mouse.x - dx} ${mouse.y}, ${mouse.x} ${mouse.y}`;
 }
 
-
-
 function handleImageUpload(event: Event, node: FlowNode) { void workspace.uploadImage(event, node); }
 function toggleAgentDrawer() { agentTab.value = 'chat'; isAgentDrawerOpen.value = !isAgentDrawerOpen.value; }
 function askAgentHelpNode(node: FlowNode) {
-  agentTab.value = 'chat'; activeNodeId.value = node.id; aiTargetNodeId.value = node.id; isAgentDrawerOpen.value = true;
-  if (!inputContent.value.trim()) inputContent.value = '请优化这个小框中的内容，补充可执行的视听细节。';
+  agentTab.value = 'chat';
+  isManualPreciseSelect.value = false;
+  activeNodeId.value = node.id;
+  selectedNodeIds.value = [node.id];
+  aiTargetNodeId.value = node.id;
+  referencedNodeIds.value = expandConnectedNodeIds([node.id]);
+  isAgentDrawerOpen.value = true;
+  if (!inputContent.value.trim()) inputContent.value = '请结合关联的风格与参考节点，优化这个小框中的内容，补充可执行的视听细节。';
   nextTick(() => textareaRef.value?.focus({ preventScroll: true }));
 }
 function sendMessage() {
@@ -1231,32 +2265,39 @@ function confirmProjectSpec() { if (canApplyAiContent.value) void workspace.conf
 function prepareVideo() { void workspace.prepareVideo(videoSourceIds.value); }
 function submitVideoJob() { void workspace.submitVideoJob(videoSourceIds.value); }
 
-// 国际传播建议应用到节点
-function applyGuidanceToNode() {
-  const guideText = currentCountryGuide.value.promptText;
-  if (activeNode.value && activeNode.value.type === 'text') {
-    activeNode.value.content = activeNode.value.content
-      ? `${activeNode.value.content}\n\n${guideText}`
-      : guideText;
-  } else {
-    const newNodeId = newId();
-    nodes.value.push({
-      id: newNodeId,
-      type: 'text',
-      title: `${currentCountryGuide.value.name} 文化定向`,
-      x: 200,
-      y: 300,
-      content: guideText
-    });
-    activeNodeId.value = newNodeId;
-  }
-  closeGuideModal();
+const showTemplateDrawer = ref(false);
+
+function openTemplateDrawer() {
+  showTemplateDrawer.value = true;
 }
 
-function openGuideModal() { showGuideModal.value = true; }
-function closeGuideModal() { showGuideModal.value = false; }
-function selectCountry(code: string) { selectedCountryCode.value = code; }
-function openAssetsDrawer() { alert('素材库已预留：后续可直接调取历史生成资源！'); }
+function applyTemplateToNode(payload: { text: string; title?: string }) {
+  if (!payload.text) return;
+
+  if (activeNode.value && activeNode.value.type === 'text') {
+    activeNode.value.content = activeNode.value.content
+      ? `${activeNode.value.content}\n\n${payload.text}`
+      : payload.text;
+  } else {
+    const emptyTextNode = nodes.value.find(n => n.type === 'text' && !n.content?.trim());
+    if (emptyTextNode) {
+      emptyTextNode.content = payload.text;
+      activeNodeId.value = emptyTextNode.id;
+    } else {
+      const newNodeId = newId();
+      nodes.value.push({
+        id: newNodeId,
+        type: 'text',
+        title: getNextNodeTitle('text'),
+        x: 200,
+        y: 240,
+        content: payload.text,
+      });
+      activeNodeId.value = newNodeId;
+    }
+  }
+  notice.value = `已将模板“${payload.title || '提示词'}”写入文本节点`;
+}
 
 function scrollToBottom() {
   nextTick(() => {
@@ -1271,40 +2312,284 @@ function formatFullTime(isoStr?: string | null) {
   const d = new Date(isoStr);
   return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 }
-onMounted(async () => {
 
+// ==================== 全片 AI 统筹向导与画布节点生成 ====================
+const showDirectorModal = ref(false);
 
-  // 关键：检查 URL 参数或已有会话，直接进入视图 B
-  const queryConvId = route.query.conv_id as string;
-  if (queryConvId) {
-    // 优先进入指定的会话
-    await switchConversation(queryConvId);
-  } else if (!currentConvId.value) {
-    // 如果没有指定参数且当前没进入任何会话，直接自动打开最新的对话进入视图 B
-    if (conversations.value.length > 0) {
-      await switchConversation(conversations.value[0].id);
-    } else {
-      // 如果一个历史对话都没有，自动新建一个对话进入视图 B
-      await createNewConversation();
-    }
+function openDirectorModal() {
+  if (loading.value || !currentConvId.value) return;
+  if (!countryList.value.length && !isLoadingCountries.value) {
+    void fetchCountryNegativePrompts();
   }
-});
+  showDirectorModal.value = true;
+}
+
+function handleApplyGlobalPlan(plan: DirectorBreakdownResponse) {
+  const hasUserContent = nodes.value.some(
+    (n) => (n.type === 'text' && n.content?.trim()) || (n.type === 'image' && n.url) || n.type === 'video'
+  );
+
+  let baseX = 140;
+  let baseY = 120;
+
+  if (!hasUserContent) {
+    nodes.value = [];
+    connections.value = [];
+    pan.value.x = 80;
+    pan.value.y = 60;
+    zoom.value = 0.9;
+  } else {
+    const maxRight = nodes.value.reduce((max, n) => Math.max(max, n.x), 100);
+    baseX = maxRight + 340;
+  }
+
+  const colGap = 340;
+  const rowGap = 330;
+
+  const styleNodeId = newId();
+  const culturalNodeId = newId();
+  const assetPromptNodeId = newId();
+
+  const rawCultural = mergeWithGlobalNegativePrompts([plan.cultural_node_content || '']);
+  const formattedCulturalContent = rawCultural
+    ? `负面提示词：${rawCultural}`
+    : '';
+
+  const newNodes: FlowNode[] = [
+    {
+      id: styleNodeId,
+      type: 'text',
+      title: '整体风格',
+      x: baseX,
+      y: baseY,
+      content: plan.style_node_content,
+    },
+    {
+      id: culturalNodeId,
+      type: 'text',
+      title: '负面提示词',
+      x: baseX,
+      y: baseY + rowGap,
+      content: formattedCulturalContent,
+    },
+    {
+      id: assetPromptNodeId,
+      type: 'text',
+      title: '图片素材提示词',
+      x: baseX,
+      y: baseY + rowGap * 2,
+      content: plan.image_asset_prompts,
+    },
+  ];
+
+  const newConnections: FlowConnection[] = [];
+  const segmentIds: string[] = [];
+
+  plan.segments.forEach((seg, idx) => {
+    const segNodeId = newId();
+    segmentIds.push(segNodeId);
+    newNodes.push({
+      id: segNodeId,
+      type: 'text',
+      title: seg.title,
+      x: baseX + colGap,
+      y: baseY + idx * rowGap,
+      content: seg.timeline_prompt,
+    });
+
+    newConnections.push(
+      { id: newId(), from: styleNodeId, to: segNodeId },
+      { id: newId(), from: culturalNodeId, to: segNodeId }
+    );
+  });
+
+  nodes.value.push(...newNodes);
+  connections.value.push(...newConnections);
+
+  if (!canvas.value.video_duration_seconds) {
+    canvas.value.video_duration_seconds = 15;
+  }
+  if (segmentIds.length > 0) {
+    isManualPreciseSelect.value = false;
+    activeNodeId.value = segmentIds[0];
+    selectedNodeIds.value = [segmentIds[0]];
+  }
+
+  notice.value = `已完成全片统筹：成功生成 ${plan.segments.length} 个片段节点及整体风格、负面提示词、图片素材提示词节点！`;
+}
 </script>
 
 <style scoped>
+.canvas-node.perspective {
+  width: 380px !important;
+  height: 400px !important;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.perspective-node-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.perspective-preview-area {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #090d16;
+  height: 155px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.perspective-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e2e8f0;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.perspective-empty:hover {
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.perspective-frames-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  box-sizing: border-box;
+}
+
+.p-frame-item {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.p-frame-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.p-frame-badge {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #38bdf8;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.p-frame-badge.end {
+  color: #a5b4fc;
+}
+
+.p-frame-arrow {
+  color: #38bdf8;
+  font-weight: bold;
+  font-size: 15px;
+}
+
+.perspective-actions-bar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.p-action-pill {
+  background: rgba(15, 23, 42, 0.92);
+  /* 删掉 backdrop-filter: blur(6px); 避免画布拖拽合成卡顿 */
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #f8fafc;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.p-action-pill:hover {
+  border-color: #38bdf8;
+  color: #fff;
+}
+
+.p-action-pill.highlight {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.9), rgba(14, 165, 233, 0.9));
+  border-color: transparent;
+}
+.p-action-pill.highlight.end-slot {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.9), rgba(14, 165, 233, 0.9));
+}
+.perspective-desc-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+
+.p-desc-label {
+  font-size: 12px;
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+/* 与文本节点 .text-body textarea 完全一致的 13px 字号与 1.5 行高 */
+.p-desc-textarea {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+  box-sizing: border-box;
+  user-select: text !important;
+  cursor: text;
+}
+
+.p-desc-textarea:focus {
+  border-color: #38bdf8;
+}
+
 .video-review-feedback.blocked {
   border-color: rgba(234, 179, 8, .35);
   background: rgba(234, 179, 8, .06);
 }
-/* TV 频道导航交互按钮 */
-/* 新增：左侧包裹容器，使 Logo 与 TV 按钮紧挨在一起 */
+
 .nav-left {
   display: flex;
   align-items: center;
-  gap: 16px; /* 控制两者之间的间距，如需更紧凑可调整为 12px ~ 14px */
+  gap: 16px;
 }
 
-/* TV 频道导航交互按钮：删除原有 left: 2vw; */
 .nav-tv-btn {
   display: inline-flex;
   align-items: center;
@@ -1323,7 +2608,6 @@ onMounted(async () => {
   backdrop-filter: blur(8px);
 }
 
-/* 电视图标容器 */
 .tv-icon-wrapper {
   position: relative;
   display: flex;
@@ -1331,7 +2615,6 @@ onMounted(async () => {
   justify-content: center;
 }
 
-/* 电视 SVG */
 .tv-svg {
   width: 18px;
   height: 18px;
@@ -1339,7 +2622,6 @@ onMounted(async () => {
   transition: all 0.25s ease;
 }
 
-/* 模拟信号接收/正在连线小红点 */
 .live-dot {
   position: absolute;
   top: -1px;
@@ -1372,7 +2654,6 @@ onMounted(async () => {
   transition: color 0.2s ease;
 }
 
-/* 鼠标悬停动效：浮起、渐变外边框发光、天线与图标上跳 */
 .nav-tv-btn:hover {
   background: rgba(99, 102, 241, 0.12);
   border-color: rgba(129, 140, 248, 0.45);
@@ -1386,7 +2667,6 @@ onMounted(async () => {
   transform: scale(1.1) rotate(-4deg);
 }
 
-/* 点击激活状态 */
 .nav-tv-btn:active {
   transform: translateY(0);
 }
@@ -1426,7 +2706,7 @@ onMounted(async () => {
   color: #cbd5e1;
   box-sizing: border-box;
   user-select: text;
-  cursor: text;
+  cursor: pointer;
 }
 
 .node-text-preview:focus-visible {
@@ -1856,7 +3136,8 @@ onMounted(async () => {
 }
 
 .text-body textarea,
-.node-title-input {
+.node-title-input,
+.card-rename-input {
   user-select: text;
 }
 
@@ -1900,7 +3181,6 @@ button:disabled {
   }
 }
 
-/* 参考节点标签排版 */
 .node-binding-banner {
   background: rgba(99, 102, 241, 0.12);
   padding: 8px 14px;
@@ -1935,7 +3215,6 @@ button:disabled {
   font-weight: 500;
 }
 
-/* 拖拽释放提示区域 */
 .agent-flyout-drawer.drag-over {
   border-left: 2px dashed #818cf8 !important;
   box-shadow: -15px 0 35px rgba(99, 102, 241, 0.35) !important;
@@ -1953,7 +3232,6 @@ button:disabled {
   animation: pulse 1s infinite alternate;
 }
 
-/* 鼠标拖拽出的蓝色透明选框 */
 .selection-box {
   position: absolute;
   background: rgba(99, 102, 241, 0.15);
@@ -1980,16 +3258,19 @@ button:disabled {
   display: inline-flex;
 }
 
-/* 顶部导航 */
 .top-nav {
-  height: clamp(60px, 7.5vh, 76px);
+  height: clamp(60px, 7.2vh, 72px);
   min-height: 60px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 clamp(16px, 2.5vw, 40px);
-  background-color: #0d121f;
+  gap: 20px;
+  padding: 0 clamp(20px, 3.2vw, 48px);
+  background: rgba(9, 11, 17, 0.78);
+  backdrop-filter: blur(16px);
+  position: sticky;
+  top: 0;
   box-sizing: border-box;
   z-index: 100;
 }
@@ -2022,19 +3303,22 @@ button:disabled {
 }
 
 .brand-name {
-  font-weight: 700;
+  font-family: 'Space Grotesk', 'PingFang SC', 'HarmonyOS Sans SC', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: -0.015em;
   color: #ffffff;
-  font-size: 18px;
-  letter-spacing: 0.5px;
+  font-size: 22px;
 }
 
 .sub-badge {
   font-size: 12px;
-  background-color: #172033;
-  color: #94a3b8;
-  padding: 3px 8px;
-  border-radius: 6px;
-  border: 1px solid #28354d;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #9aa5b8;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  white-space: nowrap;
 }
 
 .nav-actions {
@@ -2086,7 +3370,6 @@ button:disabled {
   color: #fca5a5;
 }
 
-/* 切换动效容器 */
 .workspace-body {
   position: relative;
   flex: 1;
@@ -2113,7 +3396,6 @@ button:disabled {
   opacity: 0;
 }
 
-/* ================= 视图 A：项目空间看板 ================= */
 .board-container {
   flex: 1;
   overflow-y: auto;
@@ -2140,13 +3422,14 @@ button:disabled {
   color: #94a3b8;
 }
 
-.cards-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 240px));
-  gap: 24px;
+.folders-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 34px 18px;
   width: 100%;
-  max-width: 1280px;
+  max-width: 1180px;
   justify-content: center;
+  padding: 18px 0 8px;
 }
 
 .square-card {
@@ -2259,6 +3542,19 @@ button:disabled {
   overflow: hidden;
 }
 
+.card-rename-input {
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid #818cf8;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 5px 8px;
+  outline: none;
+}
+
 .project-card .version-tag {
   align-self: flex-start;
   background: rgba(255, 255, 255, 0.1);
@@ -2269,14 +3565,36 @@ button:disabled {
 }
 
 .card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-size: 11px;
   color: #94a3b8;
-  text-align: right;
   font-weight: 500;
+  gap: 8px;
 }
 
-/* ================= 视图 B：暗色点阵网格画布 ================= */
-/* 画布容器：平时是常规指针，只有中键/拖动画布时才显示小手 */
+.rename-card-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.rename-card-btn:hover {
+  background: rgba(99, 102, 241, 0.28);
+  border-color: #818cf8;
+  color: #ffffff;
+}
+
+.enter-text {
+  margin-left: auto;
+}
+
 .canvas-viewport {
   flex: 1;
   width: 100%;
@@ -2284,17 +3602,49 @@ button:disabled {
   position: relative;
   overflow: clip;
   user-select: none;
-  cursor: default;
-  /* 改为平时是默认指针，不再常驻小手 */
+  cursor: crosshair;
   background-color: #07090e;
   background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
-/* 仅在按住拖动画布时显示抓取手势 */
-.canvas-viewport.panning,
-.canvas-viewport:active {
-  cursor: grabbing;
+.canvas-viewport.pan-mode {
+  cursor: grab;
+}
+
+.canvas-viewport.is-panning {
+  cursor: grabbing !important;
+}
+
+.mode-switch-group {
+  display: inline-flex;
+  background: rgba(15, 20, 32, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  padding: 2px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.mode-switch-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  padding: 4px 11px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.mode-switch-btn:hover {
+  color: #f8fafc;
+}
+
+.mode-switch-btn.active {
+  background: #4f46e5;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.45);
 }
 
 .canvas-plane {
@@ -2304,15 +3654,13 @@ button:disabled {
   top: 0;
   left: 0;
   transform-origin: 0 0;
-  will-change: transform; /* 开启硬件加速，确保节点多时依然满帧跟手 */
+  will-change: transform;
 }
 
-/* 鼠标拖拽画布时关闭过渡动画，保证实时跟手 */
 .canvas-plane.is-panning {
   transition: none;
 }
 
-/* 贝塞尔曲线与光点流动动画 */
 .connections-layer {
   position: absolute;
   top: 0;
@@ -2352,17 +3700,14 @@ button:disabled {
   stroke: #ef4444;
 }
 
-/* 正在拉出的临时贝塞尔曲线（跟随鼠标） */
 .connection-temp-path {
   fill: none;
   stroke: #818cf8;
   stroke-width: 2.5px;
   stroke-dasharray: 6 6;
   pointer-events: none;
-  /* 关键：禁止阻挡鼠标点击目标节点加号 */
 }
 
-/* 作为起点的激活正圆（蓝紫色正圆高亮，不拉长） */
 .port-source-active {
   opacity: 1 !important;
   pointer-events: auto !important;
@@ -2375,7 +3720,6 @@ button:disabled {
   transform: scale(1.15);
 }
 
-/* 目标待连接端点（柔和呼吸高亮，保持正圆） */
 .port-target-active {
   opacity: 1 !important;
   pointer-events: auto !important;
@@ -2397,16 +3741,6 @@ button:disabled {
   }
 }
 
-@keyframes pulseTarget {
-  from {
-    transform: translateY(-50%) scale(1);
-  }
-
-  to {
-    transform: translateY(-50%) scale(1.25);
-  }
-}
-
 @keyframes flowLine {
   from {
     stroke-dashoffset: 24;
@@ -2417,9 +3751,6 @@ button:disabled {
   }
 }
 
-/* 节点通用卡片 */
-/* 固定卡片尺寸与垂直居中参考系 */
-/* 节点：鼠标放到节点卡片上时显示移动指针 move */
 .canvas-node {
   position: absolute;
   width: 248px;
@@ -2428,20 +3759,17 @@ button:disabled {
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
   cursor: move;
-  /* 鼠标悬浮到节点上呈现可拖拽手势 */
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
 }
 
-/* 节点内部文本区和输入框保留文字选择指针，避免误判 */
 .text-body textarea,
 .node-title-input {
   cursor: text;
 }
 
-/* 统一节点卡片的高度，确保端点严格在 50% 居中位置 */
 .canvas-node.text {
   height: 300px;
 }
@@ -2454,13 +3782,16 @@ button:disabled {
   height: 240px;
 }
 
-/* 仅在被选中时显示发光边框 */
 .canvas-node.selected {
   border-color: #818cf8 !important;
   box-shadow: 0 0 0 1.5px #818cf8, 0 12px 30px rgba(0, 0, 0, 0.7) !important;
 }
 
-/* 左右加号端口：严格在边框中线上居中 */
+.canvas-node.linked-selected {
+  border-color: rgba(56, 189, 248, 0.75) !important;
+  box-shadow: 0 0 0 1.5px rgba(56, 189, 248, 0.55), 0 12px 28px rgba(0, 0, 0, 0.65) !important;
+}
+
 .node-port {
   position: absolute;
   top: 50%;
@@ -2476,25 +3807,21 @@ button:disabled {
   transition: opacity 0.2s ease;
 }
 
-/* 左侧加号：圆心精确落在 x=0 */
 .in-port {
   left: 0;
   transform: translate(-50%, -50%);
 }
 
-/* 右侧加号：圆心精确落在 x=248px */
 .out-port {
   right: 0;
   transform: translate(50%, -50%);
 }
 
-/* 鼠标悬停显示 */
 .canvas-node:hover .node-port {
   opacity: 1;
   pointer-events: auto;
 }
 
-/* 圆形外观保持正圆 */
 .port-inner {
   width: 20px;
   height: 20px;
@@ -2512,7 +3839,6 @@ button:disabled {
   user-select: none;
 }
 
-/* 里面的加号字体与居中 */
 .port-inner .plus-icon {
   font-size: 13px;
   line-height: 1;
@@ -2521,13 +3847,11 @@ button:disabled {
   justify-content: center;
 }
 
-/* 彻底删除之前重复添加的 ::after 伪元素，防止撑开变形 */
 .in-port .port-inner::after,
 .out-port .port-inner::after {
   content: none !important;
 }
 
-/* 悬停微高亮（保持正圆放大） */
 .node-port:hover .port-inner {
   background: #2a2d36;
   border-color: #818cf8;
@@ -2550,6 +3874,7 @@ button:disabled {
 
 .node-title-wrap {
   flex: 1;
+  min-width: 0;
 }
 
 .node-title {
@@ -2564,9 +3889,11 @@ button:disabled {
   border: 1px solid #6366f1;
   border-radius: 4px;
   color: #fff;
-  padding: 2px 4px;
+  padding: 2px 6px;
   font-size: 12px;
-  width: 90%;
+  width: 100%;
+  box-sizing: border-box;
+  outline: none;
 }
 
 .node-del-btn {
@@ -2581,7 +3908,6 @@ button:disabled {
   color: #ef4444;
 }
 
-/* 文本节点 */
 .node-body {
   padding: 12px;
 }
@@ -2619,7 +3945,6 @@ button:disabled {
   background: rgba(99, 102, 241, 0.3);
 }
 
-/* 图片节点 */
 .image-body {
   position: relative;
   display: flex;
@@ -2650,7 +3975,6 @@ button:disabled {
   color: #2e3440;
 }
 
-/* 悬停滑出的上传胶囊按钮 */
 .image-upload-hover-pill {
   position: absolute;
   top: -16px;
@@ -2669,6 +3993,36 @@ button:disabled {
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
   z-index: 10;
+}
+
+.image-generate-entry {
+  color: #c7c8ff;
+  border-color: #605e9666;
+}
+
+.image-generate-node {
+  position: absolute;
+  right: 9px;
+  bottom: 9px;
+  z-index: 12;
+  border: 1px solid #7874b788;
+  border-radius: 7px;
+  background: #24253ce8;
+  color: #d0ceff;
+  font-size: 11px;
+  padding: 6px 9px;
+  cursor: pointer;
+  box-shadow: 0 3px 10px #0004;
+}
+
+.image-generate-node:hover {
+  background: #44416a;
+}
+
+.director-entry-btn {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(56, 189, 248, 0.25));
+  color: #e0e7ff;
+  border-color: rgba(129, 140, 248, 0.55);
 }
 
 .image-upload-hover-pill svg {
@@ -2692,7 +4046,6 @@ button:disabled {
   object-fit: cover;
 }
 
-/* 右键唤出快捷菜单 */
 .context-menu-box {
   position: fixed;
   z-index: 200;
@@ -2747,7 +4100,6 @@ button:disabled {
   color: #94a3b8;
 }
 
-/* 悬浮控制按钮组 */
 .floating-top-left {
   position: absolute;
   top: 18px;
@@ -2855,7 +4207,6 @@ button:disabled {
   opacity: 1;
 }
 
-/* 右下角 Agent 悬浮球 */
 .floating-bottom-right {
   position: absolute;
   right: 24px;
@@ -2912,7 +4263,6 @@ button:disabled {
   }
 }
 
-/* 侧边滑出：Agent 对话与生成面板（严格固定在屏幕视口最右侧） */
 .agent-flyout-drawer {
   position: absolute;
   right: 0;
@@ -2923,18 +4273,15 @@ button:disabled {
   border-left: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: -12px 0 35px rgba(0, 0, 0, 0.85);
   z-index: 990;
-  /* 提升层级，浮于所有节点和连线之上 */
   display: flex;
   flex-direction: column;
   overflow: hidden;
   transform: translateX(100%);
-  /* 默认隐藏在屏幕右侧外面 */
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .agent-flyout-drawer.open {
   transform: translateX(0);
-  /* 展开时完美贴紧屏幕最右边缘滑出 */
 }
 
 .drawer-top-bar {
@@ -2968,36 +4315,12 @@ button:disabled {
   cursor: pointer;
 }
 
-.node-binding-banner {
-  background: rgba(99, 102, 241, 0.12);
-  padding: 6px 14px;
-  font-size: 16px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: #a5b4fc;
-}
-
 .clear-bind {
   background: none;
   border: none;
   color: #818cf8;
   cursor: pointer;
   font-size: 15px;
-}
-
-.drawer-scroll-area {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.drawer-scroll-area>.ai-target-picker,
-.drawer-scroll-area>.node-binding-banner,
-.drawer-scroll-area>.drawer-spec-panel {
-  flex-shrink: 0;
 }
 
 .drawer-messages {
@@ -3051,6 +4374,18 @@ button:disabled {
 
 .user .bubble {
   background: #26334d;
+}
+
+.bubble.thinking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.thinking-text {
+  min-width: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .citations-fold {
@@ -3118,6 +4453,66 @@ button:disabled {
   outline-offset: 1px;
 }
 
+.video-generation-settings .spec-field-mini {
+  min-width: 0;
+}
+
+.duration-control {
+  position: relative;
+}
+
+.duration-control input[type="number"] {
+  padding-right: 82px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.duration-control input::-webkit-inner-spin-button,
+.duration-control input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.duration-stepper {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 4px;
+}
+
+.duration-stepper button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #35415a;
+  border-radius: 5px;
+  background: #253047;
+  color: #c7d2fe;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.duration-stepper button:hover:not(:disabled) {
+  background: #354267;
+  border-color: #7484f6;
+}
+
+.duration-stepper button:focus-visible {
+  outline: 2px solid #7484f6;
+  outline-offset: 1px;
+}
+
+.duration-stepper button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
 .create-video-btn {
   background: #10b981;
   color: #fff;
@@ -3156,19 +4551,16 @@ button:disabled {
   transition: width 0.3s ease, background-color 0.3s ease;
 }
 
-/* 生成完成：100% 满格绿色 */
 .progress-bar-inner.succeeded {
   width: 100%;
   background: #10b981;
 }
 
-/* 失败或取消：100% 警示色 */
 .progress-bar-inner.failed {
   width: 100%;
   background: #ef4444;
 }
 
-/* 生成中：不确定滚动条动画 */
 .progress-bar-inner.indeterminate {
   position: absolute;
   top: 0;
@@ -3182,6 +4574,7 @@ button:disabled {
   0% {
     left: -35%;
   }
+
   100% {
     left: 100%;
   }
@@ -3193,7 +4586,6 @@ button:disabled {
   text-align: center;
 }
 
-/* 消息输入区域（增大整体高度与内边距） */
 .drawer-input-box {
   flex-shrink: 0;
   padding: 12px 18px 14px;
@@ -3201,7 +4593,6 @@ button:disabled {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* 输入框本体放大：高度增加到 110px，字号提升至 14px，行高更宽松 */
 .drawer-input-box textarea {
   width: 100%;
   height: clamp(80px, 14vh, 120px);
@@ -3211,7 +4602,6 @@ button:disabled {
   padding: 12px 14px;
   color: #fff;
   font-size: 14px;
-  /* 原先为 12px */
   line-height: 1.6;
   resize: none;
   min-height: 80px;
@@ -3226,7 +4616,6 @@ button:disabled {
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
 }
 
-/* 底部操作栏与发送按钮微调放大 */
 .input-actions-row {
   display: flex;
   justify-content: space-between;
@@ -3244,7 +4633,6 @@ button:disabled {
   color: #fff;
   border: none;
   padding: 8px 20px;
-  /* 增大按钮点击区域 */
   border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
@@ -3272,6 +4660,7 @@ button:disabled {
 .guide-modal-box {
   width: 100%;
   max-width: 680px;
+  max-height: 86vh;
   background: #0f1524;
   border: 1px solid rgba(99, 102, 241, 0.35);
   border-radius: 16px;
@@ -3280,8 +4669,14 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-height: 90vh;
-  overflow-y: auto;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.guide-onboarding-banner,
+.guide-modal-header,
+.guide-modal-footer {
+  flex-shrink: 0;
 }
 
 .guide-modal-header {
@@ -3314,56 +4709,131 @@ button:disabled {
   cursor: pointer;
 }
 
-.countries-tab-bar {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
+.modal-sub-desc {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 4px 0 0 0;
 }
 
-.country-tab {
+.countries-status-tip {
+  flex-shrink: 0;
+  padding: 14px;
+  border-radius: 8px;
+  background: #141b2c;
+  border: 1px solid #1f2b44;
+  color: #94a3b8;
+  font-size: 13px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: space-between;
+}
+
+.countries-status-tip.error {
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.retry-inline-btn {
+  background: #27344f;
+  border: 1px solid #465779;
+  color: #e2e8f0;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 限制国家列表最大高度并独立滚动 */
+.countries-multi-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 10px;
+  background: rgba(11, 15, 25, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.country-select-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 72px;
   background: #172033;
   border: 1px solid #28374f;
   color: #cbd5e1;
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: 6px 14px;
+  border-radius: 8px;
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
-  white-space: nowrap;
+  transition: all 0.2s ease;
+  user-select: none;
 }
 
-.country-tab.active {
+.country-select-pill:hover {
+  border-color: #6366f1;
+  color: #ffffff;
+  background: #1e2942;
+}
+
+.country-select-pill.active {
   background: linear-gradient(135deg, #4f46e5, #6366f1);
   border-color: #818cf8;
-  color: #fff;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
 }
 
+.check-mark {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.apply-to-chat-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 选中国家详情与负面提示词预览区也做高度兜底，防止多选后撑爆 */
 .guidance-content-box {
   background: #141b2c;
   border: 1px solid #1f2b44;
   border-radius: 10px;
-  padding: 16px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  min-height: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
 .guidance-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .country-target-name {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: #f8fafc;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lang-pill {
+  flex-shrink: 0;
   background: #1e293b;
   color: #38bdf8;
   font-size: 11px;
@@ -3409,7 +4879,7 @@ button:disabled {
 .snippet-label {
   font-size: 11px;
   color: #64748b;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 
 .snippet-text {
@@ -3417,6 +4887,9 @@ button:disabled {
   color: #a5f3fc;
   line-height: 1.45;
   font-family: monospace;
+  overflow-wrap: anywhere;
+  max-height: 90px;
+  overflow-y: auto;
 }
 
 .guide-modal-footer {
@@ -3452,13 +4925,15 @@ button:disabled {
 }
 
 .loading-spinner {
-  width: 14px;
-  height: 14px;
+  box-sizing: border-box;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
   border: 2px solid #64748b;
   border-top-color: #38bdf8;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
-  display: inline-block;
+  display: block;
 }
 
 @keyframes spin {
@@ -3466,13 +4941,12 @@ button:disabled {
     transform: rotate(360deg);
   }
 }
-/* ================= 移动端暂不支持提示层 ================= */
+
 .mobile-block-overlay {
-  display: none; /* 桌面端默认完全隐藏 */
+  display: none;
 }
 
 @media (max-width: 768px) {
-  /* 移动端全屏弹层高优先级覆盖 */
   .mobile-block-overlay {
     position: fixed;
     inset: 0;
@@ -3523,22 +4997,24 @@ button:disabled {
   }
 
   @keyframes iconBounce {
-    0%, 100% {
+
+    0%,
+    100% {
       transform: translateY(0);
     }
+
     50% {
       transform: translateY(-8px);
     }
   }
 
-  /* 移动端下隐藏原有工作台主体及导航，避免背景依然可滚动或接收手势 */
   .top-nav,
   .workspace-body,
   .floating-bottom-right,
   .guide-modal-mask {
     display: none !important;
   }
-  /* 按钮组合容器 */
+
   .mobile-actions-group {
     display: flex;
     flex-direction: column;
@@ -3547,7 +5023,6 @@ button:disabled {
     margin-top: 28px;
   }
 
-  /* 通用按钮胶囊质感 */
   .mobile-btn {
     display: flex;
     align-items: center;
@@ -3571,14 +5046,12 @@ button:disabled {
     height: 18px;
   }
 
-  /* 返回首页：低调微光边框 */
   .mobile-btn.home-btn {
     background: rgba(30, 41, 59, 0.7);
     color: #e2e8f0;
     border: 1px solid rgba(255, 255, 255, 0.12);
   }
 
-  /* TV 频道：主色高亮与霓虹渐变效果 */
   .mobile-btn.tv-btn {
     background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(79, 70, 229, 0.45));
     border: 1px solid rgba(129, 140, 248, 0.5);
@@ -3586,7 +5059,6 @@ button:disabled {
     box-shadow: 0 4px 20px -2px rgba(99, 102, 241, 0.35);
   }
 
-  /* TV 图标与直播小红点 */
   .mobile-tv-icon-wrap {
     position: relative;
     display: flex;
@@ -3604,5 +5076,136 @@ button:disabled {
     border-radius: 50%;
     box-shadow: 0 0 6px #ef4444;
   }
+}
+
+.video-failure-detail {
+  color: #fca5a5;
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+}
+
+.portrait-failure-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #020617b8;
+  backdrop-filter: blur(4px);
+  padding: 24px;
+}
+
+.portrait-failure-dialog {
+  width: min(460px, 100%);
+  padding: 26px;
+  background: #151b29;
+  border: 1px solid #3b465f;
+  border-radius: 15px;
+  color: #e2e8f0;
+  box-shadow: 0 24px 90px #0009;
+}
+
+.portrait-failure-dialog h3 {
+  margin: 0 0 16px;
+  font-size: 18px;
+}
+
+.portrait-failure-dialog p {
+  line-height: 1.8;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.portrait-failure-dialog .portrait-vendor-detail {
+  color: #94a3b8;
+  font-size: 12px;
+  white-space: pre-wrap;
+}
+
+.portrait-failure-dialog button {
+  display: block;
+  margin: 22px 0 0 auto;
+  border: 1px solid #818cf8;
+  border-radius: 7px;
+  background: #6366f1;
+  padding: 10px 22px;
+  color: white;
+  cursor: pointer;
+}
+
+.image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px 20px;
+}
+
+.empty-image-portrait-note {
+  max-width: 180px;
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.7;
+  color: #78869e;
+  cursor: default;
+}
+
+.empty-image-portrait-note button,
+.portrait-channel-help button {
+  display: inline;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #a5b4fc;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.portrait-channel-help button {
+  margin-left: 5px;
+  white-space: nowrap;
+}
+
+.empty-image-portrait-note button:focus-visible,
+.portrait-channel-help button:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.guide-onboarding-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.24), rgba(56, 189, 248, 0.18));
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  color: #e0e7ff;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.skip-all-tour-btn {
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #cbd5e1;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.skip-all-tour-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
 }
 </style>

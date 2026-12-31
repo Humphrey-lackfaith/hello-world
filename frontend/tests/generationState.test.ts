@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { copy, createCanvas, mergeCanvas } from '../src/services/canvasState.ts';
-import { generationMatches, generationSources, savedVideoReview, videoDurationChoices, videoGenerationBlockReason, videoSettingsBlockReason } from '../src/services/generationState.ts';
+import { generationMatches, generationSources, savedVideoReview, videoDurationBounds, videoDurationChoices, videoGenerationBlockReason, videoResolutionChoices, videoSettingsBlockReason } from '../src/services/generationState.ts';
 
 function prepared() {
   const document = createCanvas('one', '手动脚本');
@@ -18,7 +18,7 @@ function prepared() {
   return document;
 }
 
-test('audited model duration choices intersect the platform limit and require a manual valid choice', () => {
+test('registered models widen the duration input to their own range', () => {
   const document = prepared();
   const target = {
     ...document.generation_target!,
@@ -28,16 +28,69 @@ test('audited model duration choices intersect the platform limit and require a 
       image_constraints: { min_width: 300 },
     },
   };
-  assert.deepEqual(videoDurationChoices(target), Array.from({ length: 12 }, (_, index) => index + 4));
-  for (const duration of [1, 2, 3]) {
-    document.video_duration_seconds = duration;
-    assert.match(videoSettingsBlockReason(document, target), /手动选择/);
-  }
-  for (const duration of [4, 7, 15]) {
+  assert.deepEqual(videoDurationChoices(target), Array.from({ length: 27 }, (_, index) => index + 4));
+  assert.deepEqual(videoDurationBounds(target), { min: 4, max: 30 });
+  for (const duration of [4, 7, 15, 30]) {
     document.video_duration_seconds = duration;
     assert.equal(videoSettingsBlockReason(document, target), '');
-    assert.equal(document.video_duration_seconds, duration);
   }
+  for (const duration of [3, 31]) {
+    document.video_duration_seconds = duration;
+    assert.match(videoSettingsBlockReason(document, target), /4–30/);
+  }
+});
+
+test('switching H3 profiles and Seedance never reuses an unsupported resolution', () => {
+  const document = prepared();
+  const h3 = {
+    ...document.generation_target!,
+    remote_model_id: 'MiniMax-H3',
+    profile: {
+      label: 'MiniMax-H3', modes: ['text_to_video'], resolutions: ['768p', '2K'],
+      duration: { allowed_values: Array.from({ length: 12 }, (_, i) => i + 4) },
+    },
+  };
+  assert.deepEqual(videoResolutionChoices(h3), ['768p', '2K']);
+  assert.match(videoSettingsBlockReason(document, h3), /清晰度/);
+  for (const resolution of videoResolutionChoices(h3)) {
+    document.video_resolution = resolution;
+    assert.equal(videoSettingsBlockReason(document, h3), '');
+    assert.equal(generationMatches(document, 3), false);
+  }
+  const lite = { ...h3, profile: { ...h3.profile, resolutions: ['480p', '768p'] } };
+  assert.match(videoSettingsBlockReason(document, lite), /清晰度/);
+  const platform = { ...h3, profile: { ...h3.profile, resolutions: ['480p'] } };
+  assert.deepEqual(videoResolutionChoices(platform), ['480p']);
+  assert.match(videoSettingsBlockReason(document, platform), /清晰度/);
+  document.video_resolution = '480p';
+  assert.equal(videoSettingsBlockReason(document, platform), '');
+});
+
+test('Seedance 2.6 offers 4K only on standard and 480p only on Flash', () => {
+  const document = prepared();
+  const target = {
+    ...document.generation_target!,
+    profile: {
+      label: 'Seedance 2.6', modes: ['text_to_video'], resolutions: ['720p', '1080p', '4k'],
+      duration: { allowed_values: Array.from({ length: 27 }, (_, i) => i + 4) },
+    },
+  };
+  const flash = { ...target, profile: { ...target.profile, resolutions: ['480p', '720p', '1080p'] } };
+  assert.deepEqual(videoResolutionChoices(target), ['720p', '1080p', '4k']);
+  document.video_resolution = '4k';
+  document.video_duration_seconds = 30;
+  assert.equal(videoSettingsBlockReason(document, target), '');
+  assert.match(videoSettingsBlockReason(document, flash), /清晰度/);
+  document.video_resolution = '480p';
+  assert.equal(videoSettingsBlockReason(document, flash), '');
+  assert.match(videoSettingsBlockReason(document, target), /清晰度/);
+});
+
+test('unknown models keep the 1–15 platform range', () => {
+  const document = prepared();
+  assert.deepEqual(videoDurationBounds(undefined), { min: 1, max: 15 });
+  document.video_duration_seconds = 16;
+  assert.match(videoSettingsBlockReason(document, undefined), /1–15/);
 });
 
 test('a prepared multi-box plan matches regardless of click order, but rejects changed selection and content', () => {

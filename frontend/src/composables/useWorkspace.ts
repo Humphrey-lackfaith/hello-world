@@ -7,6 +7,8 @@ import { CanvasPersistence, type CanvasSession } from '../services/canvasPersist
 import { copy, createCanvas } from '../services/canvasState';
 import { generationMatches, savedVideoReview, videoSettingsBlockReason } from '../services/generationState';
 
+import { collaborationReferenceIds, portraitFailureGate } from '../services/workspaceFeedback';
+
 type Page<T> = { items: T[]; next_cursor: string | null };
 type MessageResult = { user_message: MessageView | null; assistant_message: MessageView | null; project: VideoProjectView; run_status: string };
 
@@ -21,6 +23,7 @@ export function useWorkspace() {
   const route = useRoute();
   const canvas = ref<CanvasDocument>(createCanvas(''));
   const currentConvId = ref('');
+  const accountId = ref('');
   const conversations = ref<ConversationView[]>([]);
   const messages = ref<MessageView[]>([]);
   const project = ref<VideoProjectView | null>(null);
@@ -31,6 +34,18 @@ export function useWorkspace() {
   let targetSequence = 0;
   const submissionKeys = new Map<string, string>();
   const jobs = ref<VideoJobView[]>([]);
+  const portraitFailure = ref<{ message: string } | null>(null);
+  const videoSubmissionError = ref('');
+  const claimPortraitFailure = portraitFailureGate();
+  watch(currentConvId, () => { portraitFailure.value = null; videoSubmissionError.value = ''; }, { flush: 'sync' });
+  watch(jobs, values => {
+    let latest: { message: string } | null = null;
+    for (const job of values) {
+      if (claimPortraitFailure(currentConvId.value, job.conversation_id, `job:${job.id}`, job.error?.code) && !latest)
+        latest = { message: job.error?.message || '' };
+    }
+    if (latest) portraitFailure.value = latest;
+  }, { deep: true });
   const loading = ref(false);
   const initialized = ref(false);
   const isCreatingConv = ref(false);
@@ -51,22 +66,52 @@ export function useWorkspace() {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let disposed = false;
 
+let reflectedConvId = '';
+
   function reflect(session: CanvasSession) {
     if (session.id !== currentConvId.value) return;
     applying = true;
+    const isSameConversation = reflectedConvId === session.id;
+    reflectedConvId = session.id;
+
     if (canvas.value !== session.document) {
+      const currentPan = isSameConversation ? canvas.value.pan : null;
+      const currentZoom = isSameConversation ? canvas.value.zoom : null;
+      const perspectiveNodes = isSameConversation
+        ? (canvas.value.nodes || []).filter(n => n.type === 'perspective')
+        : [];
+
       canvas.value = session.document;
+      if (currentPan && Number.isFinite(currentPan.x) && Number.isFinite(currentPan.y)) {
+        canvas.value.pan.x = currentPan.x;
+        canvas.value.pan.y = currentPan.y;
+      }
+      if (Number.isFinite(currentZoom) && currentZoom! > 0) {
+        canvas.value.zoom = currentZoom!;
+      }
+      for (const pNode of perspectiveNodes) {
+        if (!canvas.value.nodes.some(n => n.id === pNode.id)) {
+          canvas.value.nodes.push(pNode);
+        }
+      }
       session.document = canvas.value;
     }
     saveState.value = { status: session.status, error: session.error, localAvailable: session.localAvailable, dirty: session.dirty };
     if (session.error && session.status === 'saved') notice.value = session.error;
     applying = false;
   }
-
+  let editDebounceTimer: ReturnType<typeof setTimeout> | null = null;
   watch(canvas, () => {
-    if (!applying && !loading.value && currentConvId.value) store?.edit(currentConvId.value, canvas.value);
-  }, { deep: true, flush: 'sync' });
-
+    if (applying || loading.value || !currentConvId.value) return;
+    // 移除 flush: 'sync'，改为 120ms 防抖触发 store.edit，彻底解决滚轮缩放被同步打断及拖拽节点卡顿问题！
+    if (editDebounceTimer) clearTimeout(editDebounceTimer);
+    const convId = currentConvId.value;
+    editDebounceTimer = setTimeout(() => {
+      if (!applying && !loading.value && currentConvId.value === convId) {
+        store?.edit(convId, canvas.value);
+      }
+    }, 120);
+  }, { deep: true });
   const nodes = computed({ get: () => canvas.value.nodes, set: value => { canvas.value.nodes = value; } });
   const connections = computed({ get: () => canvas.value.connections, set: value => { canvas.value.connections = value; } });
   const pan = computed(() => canvas.value.pan);
@@ -220,7 +265,7 @@ export function useWorkspace() {
       });
       const response = await request.post<MessageResult, MessageResult>(`/conversations/${id}/messages`, {
         content: instruction, client_request_id: requestId, web_search_enabled: true,
-        canvas_collaboration: { target_node_id: targetId, reference_node_ids: referenceIds, apply_mode: 'replace' },
+        canvas_collaboration: { target_node_id: targetId, reference_node_ids: collaborationReferenceIds(nodes.value, referenceIds, [], targetId), apply_mode: 'replace' },
       });
       store.acceptRemote(id, response.project);
       void store.flush(id);
@@ -359,7 +404,7 @@ export function useWorkspace() {
       && store.sessions.get(id)?.document.generation_review?.fingerprint === fingerprint
       && generationMatches(store.sessions.get(id)!.document, snapshot.current_spec_version, ids,
         selectedGenerationTarget.value?.fingerprint);
-    isSubmittingJob.value = true;
+    isSubmittingJob.value = true; videoSubmissionError.value = '';
     try {
       const target = await loadGenerationTarget(configId);
       if (target.error || target.fingerprint !== document.generation_target?.fingerprint || !stillMatches()) {
@@ -387,8 +432,13 @@ export function useWorkspace() {
         notice.value = '已采用审理区展示的方案与参数并提交生成。';
       }
     } catch (err: any) {
-      notice.value = err.message || '视频任务提交失败';
-      if (currentConvId.value === id) { await refreshProject(id, false); await loadGenerationTarget(configId).catch(() => {}); }
+      if (currentConvId.value === id) {
+        notice.value = err.message || '视频任务提交失败';
+        videoSubmissionError.value = notice.value;
+        if (claimPortraitFailure(currentConvId.value, id, `submission:${err.request_id || fingerprint}`, err.code))
+          portraitFailure.value = { message: err.message || '' };
+        await refreshProject(id, false); await loadGenerationTarget(configId).catch(() => {});
+      }
     } finally { isSubmittingJob.value = false; }
   }
 
@@ -493,6 +543,7 @@ export function useWorkspace() {
     try {
       const user = await request.get<UserView, UserView>('/users/me');
       if (disposed) return;
+      accountId.value = user.id;
       store = new CanvasPersistence(user.id, {
         getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value), removeItem: key => localStorage.removeItem(key),
       }, {
@@ -502,7 +553,8 @@ export function useWorkspace() {
       }, reflect);
       await loadConversations();
       try {
-        apiConfigs.value = await listAll<VideoApiConfigView>('/video-api-configs');
+        const configs = await listAll<VideoApiConfigView>('/video-api-configs');
+        apiConfigs.value = configs.filter(cfg => !cfg.model_retired);
         await loadGenerationTarget();
       }
       catch (err: any) { notice.value = err.message || 'API 配置加载失败，可以继续编辑画布'; }
@@ -523,9 +575,9 @@ export function useWorkspace() {
   });
 
   return {
-    canvas, nodes, connections, pan, zoom, currentConvId, conversations, messages, project, apiConfigs, selectedGenerationTarget, targetLoading, targetError,
+    canvas, nodes, connections, pan, zoom, currentConvId, accountId, conversations, messages, project, apiConfigs, selectedGenerationTarget, targetLoading, targetError,
     inputContent, referencedNodeIds, aiTargetNodeId, selectedApiConfigId, isAgentResponding, isCreatingConv, isSubmittingJob,
-    isConfirming, isPreparingVideo, videoReview, isAgentDrawerOpen, activeJob, generationReady, initialized, loading, notice, saveState, saveLabel, uploading,
+    isConfirming, isPreparingVideo, videoReview, isAgentDrawerOpen, activeJob, portraitFailure, videoSubmissionError, generationReady, initialized, loading, notice, saveState, saveLabel, uploading,
     switchConversation, createNewConversation, backToProjectSpace, deleteConversation, sendMessage, uploadImage,
     confirmSpec, prepareVideo, submitVideoJob, retrySave, resolveConflict, restoreBeforeAi, handleLogout, loadConversations, loadGenerationTarget
   };

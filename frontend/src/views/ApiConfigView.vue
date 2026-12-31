@@ -4,9 +4,8 @@
     <header class="top-nav">
       <router-link to="/" class="brand-link" title="返回首页">
         <div class="brand">
-          <div class="brand-avatar">H</div>
-          <span class="brand-name">Hello World</span>
-          <span class="sub-badge desktop-only">视频 API 接口配置中心</span>
+                <span class="brand-name">Hello World</span>
+          <span class="sub-badge desktop-only">API 接口配置中心</span>
         </div>
       </router-link>
       <!-- 返回工作台：直接定位至 B 页面（网格节点视图） -->
@@ -42,9 +41,11 @@
             </svg>
             <span>已有 API</span>
           </a>
+          <a class="menu-item" :class="{ active: activeTab === 'image' }" @click="switchTab('image')"><span>✧</span><span>图片 API</span></a>
         </nav>
       </aside>
 
+      <main class="content-panel" v-if="activeTab === 'image'"><ImageApiConfigPanel /></main>
       <!-- 选项卡 1：账户信息面板 -->
       <main class="content-panel" v-if="activeTab === 'account'">
         <div class="panel-header">
@@ -91,7 +92,7 @@
 
           <div class="logout-action-box">
             <div class="logout-hint">
-              退出登录后将清除本地会话与跨站凭证，下次使用需重新验证。
+              退出后，下次使用需要重新登录。
             </div>
             <button class="logout-action-btn" :disabled="isLoggingOut" @click="handleLogout">
               {{ isLoggingOut ? '正在注销...' : '退出登录' }}
@@ -104,7 +105,7 @@
       <main class="content-panel" v-else-if="activeTab === 'byok'">
         <div class="panel-header">
           <h1 class="page-title">添加 / 配置视频 API</h1>
-          <p class="page-subtitle">自备 API Key 模式：直接对接火山方舟官方或任意第三方中转协议。</p>
+          <p class="page-subtitle">可用自备 API Key 直连火山方舟、MiniMax 国内站等服务，或配置兼容中转接口。</p>
         </div>
 
         <div class="info-alert">
@@ -113,7 +114,7 @@
               d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
               clip-rule="evenodd" />
           </svg>
-          <span>当前页面仅配置视频生成底模。首期文本叙事 Agent 由服务器环境变量统一托管。</span>
+          <span>在此配置视频生成服务。图片生成服务请前往「图片 API」设置。</span>
         </div>
 
         <!-- 卡片 1：基本信息与协议 -->
@@ -174,7 +175,7 @@
         <!-- 卡片 2：鉴权与连通性 -->
         <section class="card-section">
           <div class="section-title">接口鉴权凭证</div>
-          <p class="section-desc">密钥由后端经 AES-256 加密落盘保存，前端不保存明文且仅回显掩码。</p>
+          <p class="section-desc">密钥将会被加密保存</p>
 
           <div class="form-group">
             <label>API Key <span class="required">*</span></label>
@@ -201,7 +202,7 @@
               <span>{{ testMessage || '建议在保存前进行轻量无付费连通性校验。' }}</span>
             </div>
             <button type="button" class="secondary-btn" :disabled="isTesting" @click="handleTest">
-              {{ isTesting ? '测试中...' : '无付费检测连通性' }}
+              {{ isTesting ? '检测中…' : '无付费检测连通性' }}
             </button>
           </div>
         </section>
@@ -244,6 +245,7 @@
               <div class="config-title-group">
                 <span class="protocol-badge">{{ cfg.protocol_code }}</span>
                 <span class="model-tag">{{ cfg.remote_model_id || '默认底模' }}</span>
+                <span v-if="cfg.model_retired" class="model-tag">模型已下架</span>
               </div>
               <div class="config-actions">
                 <button v-if="editingConfigId !== cfg.id" class="action-text-btn edit-btn"
@@ -313,16 +315,18 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import request from '@/utils/request';
+import { matchProfileCode } from '@/services/modelProfiles';
+import ImageApiConfigPanel from '@/components/ImageApiConfigPanel.vue';
 
 const router = useRouter();
 const route = useRoute();
 
 // 选项卡状态：支持 account / byok / existing
-const activeTab = ref<'account' | 'byok' | 'existing'>(
+const activeTab = ref<'account' | 'byok' | 'existing' | 'image'>(
   (route.query.tab as any) || 'byok'
 );
 
-function switchTab(tab: 'account' | 'byok' | 'existing') {
+function switchTab(tab: 'account' | 'byok' | 'existing' | 'image') {
   activeTab.value = tab;
   if (tab === 'existing') {
     fetchExistingConfigs();
@@ -332,7 +336,7 @@ function switchTab(tab: 'account' | 'byok' | 'existing') {
 watch(
   () => route.query.tab,
   (newTab) => {
-    if (newTab === 'account' || newTab === 'byok' || newTab === 'existing') {
+    if (newTab === 'account' || newTab === 'byok' || newTab === 'existing' || newTab === 'image') {
       activeTab.value = newTab;
       if (newTab === 'existing') fetchExistingConfigs();
     }
@@ -509,13 +513,20 @@ async function loadPresets() {
 }
 
 async function handleProtocolChange() {
-  if (currentPreset.value?.official_base_url) {
-    form.base_url = currentPreset.value.official_base_url;
-  }
+  const protocol = form.protocol_code;
+  const preset = currentPreset.value;
+  form.base_url = preset?.official_base_url || '';
+  if (!preset?.source_types.includes(form.source_type)) form.source_type = 'official';
+  form.auth.api_key = '';
+  form.remote_model_id = '';
+  form.capability_profile_code = null;
+  modelProfiles.value = [];
+  testMessage.value = '';
   try {
     const res: any = await request.get('/video-model-profiles', {
-      params: { protocol_code: form.protocol_code }
+      params: { protocol_code: protocol }
     });
+    if (form.protocol_code !== protocol) return;
     modelProfiles.value = Array.isArray(res) ? res : (res.items || []);
     if (modelProfiles.value.length > 0) {
       form.remote_model_id = modelProfiles.value[0].remote_model_id || modelProfiles.value[0].code;
@@ -525,7 +536,7 @@ async function handleProtocolChange() {
       form.capability_profile_code = null;
     }
   } catch (e) {
-    modelProfiles.value = [];
+    if (form.protocol_code === protocol) modelProfiles.value = [];
   }
 }
 
@@ -552,7 +563,7 @@ async function handleTest() {
       capability_profile_code: form.capability_profile_code,
       relay_risk_accepted: form.relay_risk_accepted
     });
-    testMessage.value = `检测通过：${res.message || '凭证与端点有效'}`;
+    testMessage.value = res.message || '配置检查完成，实际调用权限需在生成时确认。';
   } catch (err: any) {
     testMessage.value = `检测失败：${err.message || '请核对 Key 与网络连通性'}`;
   } finally {
@@ -561,13 +572,11 @@ async function handleTest() {
 }
 // 新增辅助函数：根据当前选中的 remote_model_id，自动反查对应的模型档案 code
 function resolveCapabilityProfileCode(): string | null {
-  const matched = modelProfiles.value.find(
-    (m: any) =>
-      m.remote_model_id === form.remote_model_id ||
-      m.code === form.remote_model_id ||
-      (m.code && form.remote_model_id?.startsWith(m.code))
+  return (
+    matchProfileCode(modelProfiles.value, form.remote_model_id) ||
+    form.capability_profile_code ||
+    null
   );
-  return matched?.code || form.capability_profile_code || null;
 }
 async function handleSave() {
   if (!form.display_name.trim() || !form.auth.api_key.trim()) {
@@ -625,16 +634,19 @@ async function handleSave() {
 
 /* 顶部导航 */
 .top-nav {
-  height: clamp(56px, 7vh, 68px);
-  border-bottom: 1px solid #1e2638;
+  height: clamp(60px, 7.2vh, 72px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 clamp(16px, 3vw, 36px);
-  background-color: #0f1422;
+  gap: 20px;
+  padding: 0 clamp(20px, 3.2vw, 48px);
+  background: rgba(9, 11, 17, 0.78);
+  backdrop-filter: blur(16px);
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: 60;
+  box-sizing: border-box;
 }
 
 .brand-link {
@@ -661,18 +673,22 @@ async function handleSave() {
 }
 
 .brand-name {
+  font-family: 'Space Grotesk', 'PingFang SC', 'HarmonyOS Sans SC', ui-sans-serif, system-ui, sans-serif;
   font-weight: 600;
+  font-style: normal;
+  letter-spacing: -0.015em;
   color: #fff;
-  font-size: 17px;
+  font-size: 22px;
 }
 
 .sub-badge {
   font-size: 12px;
-  background-color: #1e293b;
-  color: #94a3b8;
-  padding: 3px 8px;
-  border-radius: 6px;
-  border: 1px solid #334155;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #9aa5b8;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  white-space: nowrap;
 }
 
 .link-btn {
